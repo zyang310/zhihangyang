@@ -1,9 +1,9 @@
 import { SEA, SHAPE, drawAtlas } from './atlas';
 import { SHELVES } from './books';
-import { oval, smooth, type P2, type P3 } from './paint';
-import { project, type Draw, type Pen, type Plane } from './pen';
+import { oval, project, smooth, type P2, type P3 } from './paint';
+import type { Draw, Pen, Plane } from './pen';
 
-// Zhihang's bedroom, from their sketch.
+// Zhi Hang's bedroom, from their sketch.
 
 /** How far the floor runs along x (the map wall) and y (the bookshelf wall), and the wall height. */
 export const ROOM = { w: 11.6, d: 9, h: 4.2 };
@@ -112,21 +112,6 @@ export const bigMap: Draw = (pen) => {
   });
 };
 
-const hack110 = (f: Plane) => {
-  f.rect(0, 2.25, 1.35, 1.65, '#7bafd4', true, 3);
-  f.text(0.675, 3.5, 'HACK', 0.42, CREAM);
-  f.text(0.675, 3.06, '110', 0.5, CREAM);
-  // A laptop that has been up all night
-  f.rect(0.36, 2.5, 0.63, 0.42, CREAM, true, 3);
-  f.rect(0.27, 2.41, 0.81, 0.09, '#e4dcca', true, 3);
-  for (const s of [0.55, 0.8]) f.line([[s - 0.05, 2.72], [s, 2.68], [s + 0.05, 2.72]], 0.024, '#3a3034');
-  f.line([[0.64, 2.61], [0.675, 2.59], [0.71, 2.61]], 0.02, '#c4483a');
-  for (const u of [0.1, 1.25]) f.circle(u, 3.8, 0.04, '#cf3a2c', false, 3);
-};
-export const poster: Draw = (pen) => hack110(pen.front(7.35, 0));
-/** The same poster face on, 1.35 wide and 1.65 tall. */
-export const flatPoster: Draw = (pen) => hack110(pen.facing(0, 3.9));
-
 // ─── The bed ────────────────────────────────────────────────────────────────
 export const BED = { x: 0.08, y: 0.12, w: 4.5, d: 2.8 };
 
@@ -209,7 +194,7 @@ export const bookshelf: Draw = (pen) => {
   pen.box(X - 0.05, y, 0, 0.06, 0.09, h, WOOD);
 };
 
-/** The cover of the book Zhihang is reading, 0.52 wide and 0.62 tall. */
+/** The cover of the book Zhi Hang is reading, 0.52 wide and 0.62 tall. */
 export const readingCover = (cover: Plane) => {
   cover.circle(0.17, 0.45, 0.075, '#e2705a', false, 3);
   cover.circle(0.35, 0.53, 0.05, '#f0b95a', false, 3);
@@ -277,7 +262,7 @@ export const chair: Draw = (pen) => {
   pen.box(x - 0.02, y + d - 0.1, 1.26, w + 0.04, 0.11, 0.22, WOOD);
 };
 
-/** The monitor, with Zhihang's desktop on it. The cursor moves between frames. */
+/** The monitor, with Zhi Hang's desktop on it. The cursor moves between frames. */
 export const monitor: Draw = (pen) => {
   const { x, y, z } = DESK;
   const mx = x + 0.68;

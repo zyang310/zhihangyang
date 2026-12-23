@@ -20,25 +20,17 @@ export interface Item {
 
 const books = new Map<string, Book>(BOOKS.map((book) => [book.id, book]));
 
-const OVERRIDES: Record<string, Partial<Item>> = {
-  bookshelf: {
-    title: 'The Bookshelf',
-    body: 'The last version of this site: a quiet study where everything I had done was a book on the shelf, and each one opened in 3D. It still works.',
-    links: [{ label: 'Open the old site', href: 'bookshelf.html' }],
-  },
-};
-
 const pick = (...ids: string[]): Item[] =>
   ids.flatMap((id) => {
     const book = books.get(id);
     if (!book) return [];
     const { title, dates, body, facts = [], links = [], gallery = [] } = book;
-    return [{ id, title, dates, body, facts, links, photos: gallery, ...OVERRIDES[id] }];
+    return [{ id, title, dates, body, facts, links, photos: gallery }];
   });
 
 // ─── The computer ───────────────────────────────────────────────────────────
 export const FOLDERS = [
-  { title: 'Projects', items: pick('project-hub', 'bittle', 'hack110', 'bookshelf') },
+  { title: 'Projects', items: pick('project-hub', 'bittle') },
   { title: 'Experience', items: pick('restaurant', 'copenhagen', 'comp311-uta', 'pearl-hack') },
   { title: 'My story', items: pick('before-college', 'college') },
 ];
@@ -48,8 +40,8 @@ export const itemById = (id: string) => items.get(id);
 // TODO(zhi): these two are placeholders; put them in your own words.
 /** The first window on the computer. */
 export const HELLO = `I study computer science at UNC Chapel Hill, and I grew up helping out at my family's [[restaurant|Chinese restaurant]] in New Bern, North Carolina.`;
-/** Click Zhihang. */
-export const ABOUT = `Hi, I'm Zhihang, and this is my room. My projects and experience are on the [[desk|computer]], the [[map|map]] shows where I've been, and the music I'm into is on the [[piano|piano]].
+/** Click Zhi Hang. */
+export const ABOUT = `Hi, I'm Zhi Hang, and this is my room. My projects and experience are on the [[desk|computer]], the [[map|map]] shows where I've been, and the music I'm into is on the [[piano|piano]].
 
 Strawberry is the dog. Sesame and Sunshine are the cats. All three like being petted.`;
 

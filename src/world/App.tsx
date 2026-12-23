@@ -1,12 +1,37 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { PROFILE } from '../data/profile';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { AboutCard, BookCard, PianoCard } from './Cards';
 import { COVERS, PLACES, titleOf, whereIs, type Zone } from './content';
-import { Desktop } from './Desktop';
-import { MapView } from './MapView';
-import { ShelfView } from './ShelfView';
+import { ELSEWHERE, pictureOf } from './pictures';
 import { World } from './World';
+
+// The room comes first. What's behind the clicks is fetched while the visitor looks around it.
+const fetchers = {
+  Desktop: () => import('./Desktop').then((m) => m.Desktop),
+  MapView: () => import('./MapView').then((m) => m.MapView),
+  ShelfView: () => import('./ShelfView').then((m) => m.ShelfView),
+};
+/** If it's gone, the site has been updated since this page was opened. */
+const later = <P,>(get: () => Promise<ComponentType<P>>) =>
+  lazy(() =>
+    get()
+      .catch(() => (window.location.reload(), new Promise<never>(() => {})))
+      .then((view) => ({ default: view })),
+  );
+const Desktop = later(fetchers.Desktop);
+const MapView = later(fetchers.MapView);
+const ShelfView = later(fetchers.ShelfView);
+
+/** Gets the other views and their pictures, one after another so they're never in the way. */
+async function fetchTheRest(stopped: () => boolean) {
+  for (const get of Object.values(fetchers)) await get().catch(() => {});
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  for (const name of ELSEWHERE) {
+    if (stopped()) return;
+    await fetch(pictureOf(name).src, { priority: 'low' } as RequestInit).then((r) => r.blob()).catch(() => {});
+  }
+}
 
 const TITLE = PROFILE.name;
 
@@ -76,8 +101,10 @@ export function App() {
     if (!host.current) return;
     const scene = new World(host.current, { onOpen: (path) => (path ? go(path) : out.current()), labels: PLACES, still });
     world.current = scene;
-    void scene.paint();
+    let left = false;
+    void scene.load().then(() => void (left || fetchTheRest(() => left)));
     return () => {
+      left = true;
       scene.destroy();
       world.current = null;
     };
@@ -124,7 +151,9 @@ export function App() {
   return (
     <>
       <header ref={name} className="masthead">
-        <h1>{PROFILE.name}</h1>
+        <h1>
+          {PROFILE.name} <span lang="zh-Hans">{PROFILE.chineseName}</span>
+        </h1>
         <p>{PROFILE.tagline}</p>
         <nav aria-label="Links">
           <a href="#desk">Projects</a>
@@ -136,7 +165,7 @@ export function App() {
         </nav>
       </header>
 
-      <main ref={host} className="world" data-near={zone ?? undefined} aria-label="Zhihang's bedroom, drawn from above" />
+      <main ref={host} className="world" data-near={zone ?? undefined} aria-label="Zhi Hang's bedroom, drawn from above" />
 
       {!zone && (
         <div className="zoom" role="group" aria-label="Zoom">
@@ -152,12 +181,14 @@ export function App() {
         </div>
       )}
 
-      {zone === 'shelf' && <ShelfView open={!!sub} onBack={stepOut} />}
+      <Suspense>
+        {zone === 'shelf' && <ShelfView open={!!sub} onBack={stepOut} />}
+        {zone === 'map' && <MapView country={sub} city={city} onGo={go} onBack={stepOut} />}
+        {zone === 'desk' && <Desktop front={sub} onGo={go} onBack={stepOut} />}
+      </Suspense>
       {zone === 'about' && <AboutCard panel={card} onClose={() => go(null)} />}
       {zone === 'piano' && <PianoCard panel={card} onClose={back} />}
       {zone === 'shelf' && sub && <BookCard panel={card} onClose={back} />}
-      {zone === 'map' && <MapView country={sub} city={city} onGo={go} onBack={stepOut} />}
-      {zone === 'desk' && <Desktop front={sub} onGo={go} onBack={stepOut} />}
       {zone && !knows && !city && !(zone === 'shelf' && sub) && HINTS[zone] && (
         <p key={zone === 'map' ? sub : zone} className="hint" aria-hidden="true">
           {HINTS[zone]}

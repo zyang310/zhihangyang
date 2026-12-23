@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { PROFILE } from '../data/profile';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { ICONS, WALL, WALLPAPER } from './art';
-import { CASE, DESK_BOX, ON_THE_DESK, ON_THE_WALL, WALL_BOX, deskTop, monitorCase, wall, type Thing } from './closeup';
+import { DESK_BOX, ON_THE_DESK, ON_THE_WALL, WALL_BOX, type Thing } from './closeup';
 import { FOLDERS, HELLO, itemById, type Item } from './content';
 import { Drawing } from './Drawing';
 import { Frame, type Win } from './Frame';
@@ -11,10 +10,10 @@ import { PhotoGrid } from './PhotoGrid';
 import { StepBack } from './StepBack';
 import { Words } from './Words';
 
-// Zhihang's computer, on their desk: a desktop with the projects down one side, experience down the other, and a
+// Zhi Hang's computer, on their desk: a desktop with the projects down one side, experience down the other, and a
 // window for each. The window in front is the one in the address, so links and the back button work.
 
-const Icon = ({ id }: { id: string }) => <Drawing name={id} className="icon" {...ICONS[id]} />;
+const Icon = ({ id }: { id: string }) => <Drawing name={`icon-${id}`} className="icon" />;
 
 // ─── What's in the windows ──────────────────────────────────────────────────
 function ItemPage({ item }: { item: Item }) {
@@ -55,7 +54,7 @@ function HomePage() {
     <article className="page home">
       <div className="hero">
         <div>
-          <h3>Hi, I’m Zhihang.</h3>
+          <h3>Hi, I’m Zhi Hang.</h3>
           <Words text={HELLO} />
           <p className="links">
             {PROFILE.links.map((link) => (
@@ -137,33 +136,15 @@ function Bar({ down, setDown, onLeave }: { down: string | null; setDown(title: s
 /** Projects and the story share the left side; experience has the right. */
 const SIDES = ['projects', 'experience', 'story'];
 
-// ─── The desk around it ─────────────────────────────────────────────────────
-/** The case is painted to fit the window, to the nearest half unit; the last bit is stretched. */
-function MonitorCase() {
-  const self = useRef<HTMLDivElement>(null);
-  const [tall, setTall] = useState(0);
-  useLayoutEffect(() => {
-    const el = self.current;
-    if (!el) return;
-    const measure = () => setTall(Math.round((CASE * 2 * el.clientHeight) / el.clientWidth) / 2);
-    const watcher = new ResizeObserver(measure);
-    watcher.observe(el);
-    measure();
-    return () => watcher.disconnect();
-  }, []);
-  const draw = useMemo(() => monitorCase(tall), [tall]);
-  return (
-    <div ref={self} className="case">
-      {tall > 0 && <Drawing name={`case-${tall}`} draw={draw} box={{ x: 0, y: 0, w: CASE, h: tall }} />}
-    </div>
-  );
-}
+/** From back to front. */
+const WALLPAPER: [name: string, how?: string][] = [['far-hills', 'fades'], ['clouds', 'drift'], ['near-hills'], ['meadow'], ['pets']];
 
+// ─── The desk around it ─────────────────────────────────────────────────────
 /** Shortcuts for the curious. The computer's own icons lead to the same places, so the keyboard skips these. */
 function Things({ things }: { things: Thing[] }) {
-  return things.map(({ name, draw, box, size = 1, side, x = 0, y, opens }) => (
+  return things.map(({ name, box, size = 1, side, x = 0, y, opens }) => (
     <a key={name} className={`thing on-${side}`} href={opens && `#${opens}`} tabIndex={-1} aria-hidden="true" draggable={false} style={{ '--x': x, '--y': y, '--w': box.w * size, '--h': box.h * size } as CSSProperties}>
-      <Drawing name={name} draw={draw} box={box} detail={box.w > 5 ? 1 : 2} />
+      <Drawing name={name} box={box} />
     </a>
   ));
 }
@@ -230,15 +211,15 @@ export function Desktop({ front, onGo, onBack }: Props) {
   }, [down, front, close, onGo]);
 
   return (
-    <section {...useOutside('.screen, .case', onBack)} ref={self} className="desk" tabIndex={-1} aria-label="Zhihang’s computer">
-      <Drawing name="desk-wall" draw={wall} detail={0.5} box={WALL_BOX} className="desk-wall" />
+    <section {...useOutside('.screen, .case', onBack)} ref={self} className="desk" tabIndex={-1} aria-label="Zhi Hang’s computer">
+      <Drawing name="wall" box={WALL_BOX} className="desk-wall" />
       {wide && <Things things={ON_THE_WALL} />}
-      <Drawing name="desk-top" draw={deskTop} box={DESK_BOX} className="desk-top" />
-      <MonitorCase />
+      <Drawing name="desk-top" box={DESK_BOX} className="desk-top" />
+      <div className="case" />
       <div className="screen" onPointerDown={() => setDown(null)}>
         <div className="wallpaper">
-          {WALLPAPER.map(({ name, draw, fades, drifts }) => (
-            <Drawing key={name} name={name} draw={draw} box={WALL} className={`${fades ? 'fades' : ''}${drifts ? 'drift' : ''}`} />
+          {WALLPAPER.map(([name, how]) => (
+            <Drawing key={name} name={`screen-${name}`} box={{ x: 0, y: 0, w: 18, h: 11 }} className={how} />
           ))}
         </div>
         <Bar down={down} setDown={setDown} onLeave={() => onGo(null)} />

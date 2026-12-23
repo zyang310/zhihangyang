@@ -5,6 +5,12 @@ export type P3 = [number, number, number];
 export type RGB = [number, number, number];
 export type Rnd = () => number;
 
+/** How tall one unit up looks next to one unit along the floor. */
+export const RISE = 1.2;
+
+/** Floor position (and height) to picture position, both in units. x runs down-right, y down-left. */
+export const project = (x: number, y: number, z = 0): P2 => [x - y, (x + y) / 2 - z * RISE];
+
 export function seeded(seed: number): Rnd {
   let a = seed >>> 0;
   return () => {

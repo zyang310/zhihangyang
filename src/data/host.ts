@@ -20,7 +20,7 @@ export const GREETING = 'greet';
 export const DIALOGUE: Record<string, DialogueNode> = {
   greet: {
     lines: [
-      "Oh — hi. I'm Zhihang.",
+      "Oh — hi. I'm Zhi Hang.",
       "This is my study. Every book on that shelf is a piece of my story: my life on top, where I've worked in the middle, and things I've built at the bottom.",
     ],
     choices: [

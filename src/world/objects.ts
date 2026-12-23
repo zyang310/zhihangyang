@@ -1,7 +1,7 @@
-import { capsule, oval, smooth, type P2, type P3 } from './paint';
-import { project, type Draw, type Plane } from './pen';
+import { capsule, oval, project, smooth, type P2, type P3 } from './paint';
+import type { Draw, Plane } from './pen';
 
-// Zhihang's things, each drawn around a floor position of its own. bedroom.ts puts them in the room,
+// Zhi Hang's things, each drawn around a floor position of its own. bedroom.ts puts them in the room,
 // and art.ts makes them icons.
 
 // ─── From the family restaurant ──────────────────────────────────────────────
@@ -215,53 +215,7 @@ export const chip: Draw = (pen) => {
   t.text(s / 2, 1.0, '311', 0.42, '#ffffff');
 };
 
-// ─── The bookshelf site ──────────────────────────────────────────────────────
-export const shelf: Draw = (pen) => {
-  const x = 9.35;
-  const y = 8.2;
-  const d = 1.6;
-  const h = 2;
-  pen.box(x, y, 0, d, 0.45, h, '#a8713e');
-  const f = pen.front(x, y + 0.45);
-  const colors = ['#7a2438', '#1f4a3e', '#f1ddb4', '#2b3f66', '#c23a2c', '#8a5434'];
-  for (let r = 0; r < 3; r++) {
-    const v = 0.14 + r * 0.62;
-    f.rect(0.1, v, d - 0.2, 0.52, '#2e1c12', true, 3);
-    let u = 0.13;
-    while (u < d - 0.34) {
-      const w = 0.09 + pen.rnd() * 0.08;
-      const bh = 0.32 + pen.rnd() * 0.15;
-      f.rect(u, v, w, bh, colors[Math.floor(pen.rnd() * 6)], true, 3);
-      u += w + 0.01;
-      if (pen.rnd() > 0.88) u += 0.16;
-    }
-  }
-};
-
-// ─── The desk: Hack110 and Bittle ────────────────────────────────────────────
-/** The first computer. Its cursor blinks between frames. */
-export const desk: Draw = (pen) => {
-  const x = 11.35;
-  const y = 8.3;
-  pen.box(x + 0.05, y + 0.05, 0, 0.1, 0.8, 0.7, '#8a5434');
-  pen.box(x + 1.75, y + 0.05, 0, 0.1, 0.8, 0.7, '#8a5434');
-  pen.box(x, y, 0.7, 1.95, 0.95, 0.1, '#b87e4e');
-  const z = 0.8;
-  pen.box(x + 0.35, y + 0.1, z, 0.95, 0.42, 0.08, '#c9bfd0');
-  pen.box(x + 0.3, y + 0.08, z + 0.08, 1.05, 0.46, 0.8, '#e4dccb');
-  const s = pen.front(x + 0.3, y + 0.54, z + 0.08);
-  s.rect(0.1, 0.14, 0.85, 0.58, '#1a1626', true, 3);
-  s.line([[0.18, 0.6], [0.5, 0.6]], 0.05, '#6cae4c');
-  s.line([[0.26, 0.48], [0.72, 0.48]], 0.05, '#58a4dc');
-  s.line([[0.26, 0.36], [0.6, 0.36]], 0.05, '#fbd884');
-  s.line([[0.18, 0.24], [0.28, 0.24]], 0.05, '#6cae4c');
-  if (!pen.frame) s.rect(0.36, 0.2, 0.08, 0.1, '#f7f3ea', false, 3);
-  // Keyboard, and the can that got everyone through the night
-  pen.box(x + 0.32, y + 0.62, z, 0.85, 0.27, 0.06, '#f7f3ea');
-  for (let i = 0; i < 6; i++) pen.top(x + 0.32, y + 0.62, z + 0.06).rect(0.06 + i * 0.13, 0.06, 0.08, 0.14, '#9a8aa8', false);
-  pen.cyl(x + 1.62, y + 0.6, z, 0.09, 0.28, '#58a4dc', { top: '#c9bfd0' });
-};
-
+// ─── Bittle ──────────────────────────────────────────────────────────────────
 /** Bittle on a phone: one big, one small, paired. */
 export const phone: Draw = (pen) => {
   const x = 12.95;
@@ -270,6 +224,7 @@ export const phone: Draw = (pen) => {
   bittle(pen.front(x, y + 0.14, -0.08));
 };
 
+// ─── Bittle ──────────────────────────────────────────────────────────────────
 /** Bittle on a phone 0.85 wide and 1.28 tall: mentors and mentees, paired up. */
 export function bittle(f: Plane) {
   f.rect(0.07, 0.17, 0.71, 1.1, '#fbd884', true, 3);

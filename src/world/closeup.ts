@@ -1,9 +1,9 @@
 import { bittle } from './objects';
 import { oval, type P2 } from './paint';
 import type { Draw, Pen } from './pen';
-import { BIG_MAP, KEYS, bigMap, flatPoster } from './room';
+import { BIG_MAP, KEYS } from './room';
 
-// Zhihang's desk from the chair, with the computer facing you. Everything is in picture units, with
+// Zhi Hang's desk from the chair, with the computer facing you. Everything is in picture units, with
 // 0,0 in the middle of the desk's back edge; the computer's screen is laid over it in Desktop.tsx.
 
 const WOOD = '#dfa468';
@@ -98,8 +98,8 @@ export const monitorCase = (h: number): Draw => (pen) => pen.shape(rounded(0, 0,
 
 // ─── Things around the computer ─────────────────────────────────────────────
 export interface Thing {
+  /** What it looks like is in drawings.ts, under this name. */
   name: string;
-  draw: Draw;
   /** The drawing's own size; its foot is the bottom of the box. */
   box: Box;
   /** How much bigger or smaller to show it. */
@@ -114,7 +114,7 @@ export interface Thing {
 }
 
 /** The chip from COMP 311, standing on its pins. */
-const chip: Draw = (pen) => {
+export const chip: Draw = (pen) => {
   pen.shape(oval(0.85, 1.48, 0.85, 0.1, 22), SHADE, 3, false);
   const f = pen.facing(0, 1.5);
   for (let i = 0; i < 6; i++) {
@@ -129,19 +129,18 @@ const chip: Draw = (pen) => {
 };
 
 /** Bittle, running on a phone on a stand. */
-const phone: Draw = (pen) => {
+export const phone: Draw = (pen) => {
   pen.shape(oval(0.52, 1.44, 0.58, 0.09, 22), SHADE, 3, false);
   pen.shape([[0.16, 1.34], [0.69, 1.34], [0.78, 1.46], [0.07, 1.46]], '#c98f58', 3);
   pen.shape(rounded(0, 0.06, 0.85, 1.3, 0.1), '#2e2440', 3);
   bittle(pen.facing(0, 1.38));
 };
 
-// To put something new on the desk, draw it standing on the bottom of its box and add it here.
+// To put something new on the desk, draw it standing on the bottom of its box, name it in drawings.ts and add it here.
 export const ON_THE_WALL: Thing[] = [
-  { name: 'desk-map', draw: bigMap, box: { x: 0, y: 0, ...BIG_MAP }, size: 0.7, side: 'left', x: -2.5, y: -2, opens: 'map' },
-  { name: 'desk-poster', draw: flatPoster, box: { x: 0, y: 0, w: 1.35, h: 1.65 }, size: 1.12, side: 'right', y: -3.4, opens: 'desk/hack110' },
+  { name: 'desk-map', box: { x: 0, y: 0, ...BIG_MAP }, size: 0.7, side: 'left', x: -2.5, y: -2, opens: 'map' },
 ];
 export const ON_THE_DESK: Thing[] = [
-  { name: 'desk-chip', draw: chip, box: { x: 0, y: 0, w: 1.5, h: 1.5 }, side: 'left', y: 0.75, opens: 'desk/comp311-uta' },
-  { name: 'desk-phone', draw: phone, box: { x: 0, y: 0, w: 0.85, h: 1.46 }, side: 'right', y: 0.72, opens: 'desk/bittle' },
+  { name: 'desk-chip', box: { x: 0, y: 0, w: 1.5, h: 1.5 }, side: 'left', y: 0.75, opens: 'desk/comp311-uta' },
+  { name: 'desk-phone', box: { x: 0, y: 0, w: 0.85, h: 1.46 }, side: 'right', y: 0.72, opens: 'desk/bittle' },
 ];

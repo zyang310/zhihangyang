@@ -1,14 +1,8 @@
 import { fill, finish, ink, stroke, type Env, type Tone } from './brush';
-import { capsule, oval, seeded, smooth, trace, type P2, type P3, type Rnd } from './paint';
+import { RISE, capsule, oval, project, seeded, smooth, trace, type P2, type P3, type Rnd } from './paint';
 
-/** Canvas pixels per floor unit: enough to stay sharp a little zoomed in. */
-const RES = window.devicePixelRatio >= 1.5 ? 100 : 80;
-/** How tall one unit up looks next to one unit along the floor. */
-const RISE = 1.2;
-
-/** Floor position (and height) to picture position, both in units. x runs down-right, y down-left. */
-export const project = (x: number, y: number, z = 0): P2 => [x - y, (x + y) / 2 - z * RISE];
-
+/** Pixels per floor unit: enough to stay sharp a little zoomed in. */
+const RES = 100;
 export interface Faces {
   top?: string;
   left?: string;
@@ -213,20 +207,10 @@ export class Pen {
 
 export type Draw = (pen: Pen) => void;
 
-export interface Picture {
-  canvas: HTMLCanvasElement;
-  /** Where it goes, in picture units. */
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  /** Is there paint at this point (picture units)? */
-  hit(x: number, y: number): boolean;
-}
-
 const PAD = 0.2;
 
-export function paint(draw: Draw, seed = 1, frame = 0, detail = 1): Picture {
+/** Paints something, and says where it goes in picture units. */
+export function paint(draw: Draw, seed = 1, frame = 0, detail = 1) {
   const size = new Pen(seed, frame);
   draw(size);
   const u = RES * detail;
@@ -234,33 +218,16 @@ export function paint(draw: Draw, seed = 1, frame = 0, detail = 1): Picture {
   const y = Math.floor((size.y0 - PAD) * u) / u;
   const w = Math.ceil((size.x1 + PAD - x) * u);
   const h = Math.ceil((size.y1 + PAD - y) * u);
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const canvas = typeof document === 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
   const env: Env = { ctx, u, rnd: seeded(seed * 31 + frame * 977 + 5) };
   draw(new Pen(seed, frame, env, -x, -y));
   finish(env, w, h);
-
-  // A small copy of where the paint is, for clicks.
-  const cell = Math.max(1, Math.round(u / 20));
-  const mw = Math.ceil(w / cell);
-  const data = ctx.getImageData(0, 0, w, h).data;
-  const mask = new Uint8Array(mw * Math.ceil(h / cell));
-  for (let j = 0, my = 0; j < h; j += cell, my++) for (let i = 0, mx = 0; i < w; i += cell, mx++) mask[my * mw + mx] = data[(j * w + i) * 4 + 3] > 40 ? 1 : 0;
-
-  return {
-    canvas,
-    x,
-    y,
-    w: w / u,
-    h: h / u,
-    hit(px, py) {
-      const i = Math.floor(((px - x) * u) / cell);
-      const j = Math.floor(((py - y) * u) / cell);
-      return i >= 0 && i < mw && j >= 0 && mask[j * mw + i] === 1;
-    },
-  };
+  return { canvas, x, y, w: w / u, h: h / u };
 }
+
+/** The painting as a picture file. */
+export const toBlob = (canvas: HTMLCanvasElement | OffscreenCanvas, type = 'image/webp', quality = 0.9) =>
+  'convertToBlob' in canvas ? canvas.convertToBlob({ type, quality }) : new Promise<Blob>((done, fail) => canvas.toBlob((blob) => (blob ? done(blob) : fail()), type, quality));
 
 export { capsule, oval, smooth };

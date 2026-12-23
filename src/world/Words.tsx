@@ -1,7 +1,7 @@
 import { parseBody } from '../data/library';
-import { pathTo } from './content';
+import { pathTo, whereIs } from './content';
 
-/** Paragraphs, with [[id|text]] turned into links around the room. */
+/** Paragraphs, with [[id|text]] turned into links around the room, or left as text if that place isn't here. */
 export function Words({ text }: { text: string }) {
   return (
     <div className="words">
@@ -10,6 +10,8 @@ export function Words({ text }: { text: string }) {
           {paragraph.map((part, k) =>
             typeof part === 'string' ? (
               part
+            ) : !whereIs(part.id) ? (
+              part.text
             ) : (
               <a key={k} href={`#${pathTo(part.id)}`}>
                 {part.text}
