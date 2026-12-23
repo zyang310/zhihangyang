@@ -1,0 +1,1966 @@
+:root {
+  --page: #f7f0e0;
+  --ink: #22302b;
+  --soft: #55645d;
+  --red: #c4301f;
+  --white: #fffdf6;
+  --sign: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --text: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  --hand: 'Kalam', 'Segoe Print', cursive;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--page);
+  transition: background-color 0.4s;
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--red);
+}
+
+:focus-visible {
+  outline: 3px solid #2b5fae;
+  outline-offset: 2px;
+}
+
+/* ─── The scene ─────────────────────────────────────────────────────────── */
+.world {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.world.can-open {
+  cursor: pointer;
+}
+
+.world.dragging {
+  cursor: grabbing;
+}
+
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.sprite,
+.me {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.sprite canvas,
+.me canvas {
+  position: absolute;
+  max-width: none;
+}
+
+.sprite canvas {
+  transition: translate 0.18s ease-out;
+}
+
+.sprite.lift canvas {
+  translate: 0 -5px;
+}
+
+.land {
+  animation: land 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+}
+
+.scenery {
+  opacity: 1;
+  transition: opacity 0.8s;
+}
+
+@starting-style {
+  .scenery {
+    opacity: 0;
+  }
+}
+
+.fades canvas {
+  -webkit-mask-image: linear-gradient(#000 20%, transparent 92%);
+  mask-image: linear-gradient(#000 20%, transparent 92%);
+}
+
+.drift {
+  animation: drift 13s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-9px);
+  }
+  to {
+    transform: translateX(9px);
+  }
+}
+
+.me::before,
+.pet::before {
+  content: '';
+  position: absolute;
+  left: -17px;
+  top: -9px;
+  width: 34px;
+  height: 17px;
+  border-radius: 50%;
+  background: rgb(30 24 46 / 0.26);
+}
+
+/* The animals are drawn facing left */
+.pet,
+.me-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.pet::before {
+  left: -25px;
+  width: 58px;
+  height: 14px;
+  top: -7px;
+}
+
+.pet.turned {
+  scale: -1 1;
+}
+
+/* Names stay out of the way until an animal is pointed at or the keyboard reaches them */
+.tag {
+  position: absolute;
+  z-index: 900;
+  height: 1.7rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--ink);
+  color: #fff;
+  font: 600 1.05rem/1 var(--sign);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(var(--unscale)) translate(-50%, -100%);
+  transform-origin: 0 0;
+  transition: opacity 0.15s;
+}
+
+.tag:focus-visible,
+.tag-pet.lit,
+.tag-pet.called {
+  opacity: 1;
+}
+
+/* An animal's name, under its feet */
+.tag-pet {
+  z-index: 899;
+  height: 1.4rem;
+  padding: 0 0.55rem;
+  background: var(--white);
+  color: var(--ink);
+  transform: scale(var(--unscale)) translate(-50%, 0.45rem);
+}
+
+/* What Zhihang says when you arrive */
+.hello {
+  position: absolute;
+  left: 0;
+  top: -6.1rem;
+  margin: 0;
+  padding: 0.35rem 0.75rem 0.4rem;
+  border-radius: 0.8rem;
+  background: var(--white);
+  color: var(--ink);
+  font: 600 1.1rem/1.2 var(--sign);
+  white-space: nowrap;
+  transform: scale(var(--unscale)) translate(-50%, -100%);
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 0.4s 0.5s;
+}
+
+.ready .hello {
+  opacity: 1;
+}
+
+.hello::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  border: 0.4rem solid transparent;
+  border-top-color: var(--white);
+  translate: -50% -1px;
+}
+
+.hop canvas {
+  animation: hop 0.5s ease-out;
+}
+
+@keyframes hop {
+  30% {
+    translate: 0 -14px;
+  }
+  60% {
+    translate: 0 0;
+  }
+  78% {
+    translate: 0 -5px;
+  }
+}
+
+.love {
+  pointer-events: none;
+  animation: love 1.3s ease-out both;
+}
+
+@keyframes love {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  40% {
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+}
+
+/* ─── Name, tools ───────────────────────────────────────────────────────── */
+.masthead {
+  position: fixed;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  padding: 1.1rem 1.4rem 0.9rem 1.5rem;
+  background: var(--page);
+  box-shadow: 0 0 0.6rem 0.1rem var(--page);
+  pointer-events: none;
+}
+
+.masthead h1 {
+  margin: 0;
+  font: 700 2.6rem/1 var(--sign);
+  letter-spacing: -0.005em;
+}
+
+.masthead p {
+  margin: 0.3rem 0 0.35rem;
+}
+
+.masthead nav {
+  display: flex;
+  gap: 0.9rem;
+  pointer-events: auto;
+  width: max-content;
+  font-weight: 500;
+}
+
+.zoom,
+/* A way out for the keyboard. Everyone else clicks around the thing they're looking at. */
+.step-back {
+  position: absolute;
+  z-index: 9;
+  left: 1.2rem;
+  top: 0.9rem;
+  height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: var(--ink);
+  color: #fff;
+  font: 700 1.25rem/1 var(--sign);
+}
+
+.step-back:not(:focus-visible) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.world[data-near]:not(.can-open, .looking, .dragging),
+.atlas,
+.shelf,
+.desk {
+  cursor: zoom-out;
+}
+
+.world.looking:not(.can-open, .dragging),
+.shelf-case,
+.kept,
+.case,
+.screen,
+.window {
+  cursor: auto;
+}
+
+.shelf-open .shelf-case {
+  cursor: inherit;
+}
+
+/* Says how to step back, for a moment, until it's been done once */
+.hint {
+  position: fixed;
+  z-index: 6;
+  left: 1.6rem;
+  bottom: 1.2rem;
+  margin: 0;
+  font: 400 1.45rem/1.2 var(--hand);
+  text-shadow:
+    0 0 0.25rem var(--page),
+    0 0 0.25rem var(--page),
+    0 0 0.6rem var(--page);
+  pointer-events: none;
+  animation: hint 7s 1.4s both;
+}
+
+@keyframes hint {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  8%,
+  88% {
+    opacity: 1;
+  }
+}
+
+.zoom {
+  position: fixed;
+  z-index: 2;
+  right: 1.5rem;
+  bottom: 1.1rem;
+  display: flex;
+  background: var(--white);
+  color: var(--ink);
+}
+
+.zoom button {
+  min-width: 2.75rem;
+  padding: 0 0.6rem;
+  border: 0;
+  background: none;
+  font-weight: 600;
+}
+
+.zoom button:hover {
+  color: var(--red);
+}
+
+/* ─── Cards beside the scene ────────────────────────────────────────────── */
+.card {
+  position: fixed;
+  z-index: 6;
+  right: 1rem;
+  top: 1rem;
+  bottom: 1rem;
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 1.4rem 1.6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: var(--white);
+  border-radius: 0.6rem;
+  box-shadow: 0 1.2rem 2.6rem -0.8rem rgb(60 40 0 / 0.45);
+  animation: slide 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.card:focus,
+.atlas:focus,
+.desk:focus,
+.shelf:focus,
+.window:focus {
+  outline: none;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(2.5rem);
+    opacity: 0;
+  }
+}
+
+.close {
+  float: right;
+  margin: -0.3rem -0.6rem 0 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  background: none;
+  font: 600 1.1rem/1 var(--sign);
+}
+
+.close:hover {
+  color: var(--red);
+}
+
+.card h2 {
+  margin: 0 0 0.6rem;
+  font: 700 2.3rem/1.02 var(--sign);
+}
+
+.card h3 {
+  margin: 1.6rem 0 0.7rem;
+  font: 700 1.45rem/1.1 var(--sign);
+}
+
+.over {
+  margin: 0 0 0.3rem;
+  color: var(--red);
+  font: 600 1.15rem/1.2 var(--sign);
+}
+
+.by {
+  margin: -0.2rem 0 0;
+  color: var(--soft);
+}
+
+.cover {
+  display: block;
+  width: 62%;
+  margin: 1.4rem auto 1.5rem;
+  box-shadow: 0 0.5rem 1.1rem -0.3rem rgb(20 40 20 / 0.5);
+}
+
+.words p {
+  margin: 0 0 0.85rem;
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+
+.words p:last-child {
+  margin-bottom: 0;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin: 1rem 0 0;
+  font-weight: 600;
+}
+
+/* ─── Photos ────────────────────────────────────────────────────────────── */
+.photos {
+  container-type: inline-size;
+}
+
+.page .photos {
+  margin-top: 1.2rem;
+}
+
+.photos > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: dense;
+  align-items: start;
+  gap: 0.6rem;
+}
+
+.photos figure {
+  margin: 0;
+}
+
+.photos .wide {
+  grid-column: span 2;
+}
+
+.photos :is(img, video) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 2px;
+  background: #e5e0d2;
+}
+
+.photos figcaption {
+  padding: 0.4rem 0.2rem 0.3rem;
+  font: 400 1.2rem/1.15 var(--hand);
+  text-align: center;
+  text-wrap: balance;
+}
+
+@container (max-width: 17rem) {
+  .photos > div {
+    grid-template-columns: 1fr;
+  }
+
+  .photos .wide {
+    grid-column: auto;
+  }
+}
+
+@container (min-width: 40rem) {
+  .photos > div {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .photos .tall {
+    grid-row: span 2;
+  }
+}
+
+@container (min-width: 58rem) {
+  .photos > div {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@container (min-width: 76rem) {
+  .photos > div {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+/* A page of sheet music: title in the middle, composer on the right, then the staves */
+.sheet {
+  padding: 1.1rem 1.2rem 1.3rem;
+  background: #fff;
+  border: 1px solid #ddd3bd;
+}
+
+.sheet + .sheet {
+  margin-top: 0.8rem;
+}
+
+.sheet h4 {
+  margin: 0;
+  text-align: center;
+  font: 600 1.35rem/1.2 var(--sign);
+  text-wrap: balance;
+}
+
+.sheet p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.5rem 0 0;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.staff {
+  height: 29px;
+  margin-top: 1rem;
+  border-inline: 1px solid #6d6a62;
+  background: repeating-linear-gradient(#6d6a62 0 1px, transparent 1px 7px);
+}
+
+.songs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.songs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid #e5dcc8;
+}
+
+.songs b {
+  font-weight: 600;
+}
+
+.songs span {
+  color: var(--soft);
+}
+
+.sample {
+  margin: 1.2rem 0 0;
+  padding: 0.6rem 0.8rem;
+  background: #fdeedd;
+  border-radius: 0.4rem;
+  font-size: 0.95rem;
+}
+
+/* ─── Drawings outside the scene ────────────────────────────────────────── */
+.drawing {
+  display: block;
+  position: relative;
+}
+
+.drawing canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ─── The bookshelf ─────────────────────────────────────────────────────── */
+/* --u is one unit of the drawings in shelf.ts: as big as fits the window, but never so small that the
+   books can't be told apart. On a short window it scrolls instead. */
+.shelf {
+  --u: min(max(calc(100dvh / 12.55), 3.7rem), calc(100vw / 7.7));
+  overflow: hidden auto;
+  background: #dbe8d3;
+}
+
+.shelf-room {
+  position: relative;
+  height: max(100dvh, calc(var(--u) * 12.55));
+  overflow: hidden;
+}
+
+.shelf-wall {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: max(100vw, calc(100dvh * 18 / 11));
+}
+
+/* Everything hangs from the middle of the bookcase's foot */
+.shelf-scene {
+  position: absolute;
+  left: 50%;
+  bottom: max(calc(var(--u) * 0.45), calc((100dvh - var(--u) * 11.9) / 2));
+  transition: translate 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Room for the open book beside it */
+@media (min-width: 721px) {
+  .shelf-open {
+    --u: min(max(calc(100dvh / 12.55), 3.7rem), calc((100vw - 28.5rem) / 7.6));
+  }
+}
+
+.shelf-open .shelf-scene {
+  translate: -13.5rem 0;
+}
+
+.shelf-scene > * {
+  position: absolute;
+}
+
+.shelf-floor {
+  left: calc(var(--u) * -16);
+  top: calc(var(--u) * -0.35);
+  width: calc(var(--u) * 32);
+}
+
+.shelf-bed {
+  left: calc(var(--u) * 4.7);
+  bottom: calc(var(--u) * -0.35);
+  width: calc(var(--u) * 5.8);
+}
+
+.shelf-case {
+  left: calc(var(--u) * -3.6);
+  bottom: 0;
+  width: calc(var(--u) * 7.2);
+}
+
+.kept {
+  left: calc((var(--x) - 3.6) * var(--u));
+  top: calc((var(--y) - 10.95) * var(--u));
+  width: calc(var(--w) * var(--u));
+}
+
+.kept canvas {
+  transition: translate 0.18s ease-out;
+}
+
+a.kept:is(:hover, :focus-visible) canvas {
+  translate: 0 -5px;
+}
+
+.kept-name {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: calc(100% + 0.35rem);
+  translate: -50% 0;
+  padding: 0.2rem 0.65rem 0.25rem;
+  border-radius: 1rem;
+  background: var(--ink);
+  color: #fff;
+  font: 600 1.15rem/1.2 var(--sign);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+a.kept:is(:hover, :focus-visible) .kept-name {
+  opacity: 1;
+}
+
+/* ─── The map ───────────────────────────────────────────────────────────── */
+.atlas,
+.desk,
+.shelf {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  animation: arrive 0.4s 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.desk,
+.shelf {
+  animation-name: appear;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+
+.atlas {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #cfe2c8;
+}
+
+.atlas > header {
+  position: relative;
+  z-index: 1;
+  padding: 1rem 1.5rem 0;
+}
+
+/* The frame hangs over the edges of the sheet */
+.atlas-table {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 6.05rem 2.4rem 2.4rem;
+  overflow: hidden;
+}
+
+/* The sheet keeps its place while the map on it moves and grows; see MapView */
+.atlas-sheet {
+  position: relative;
+  flex: none;
+  width: min(100%, calc((100dvh - 8.4rem) * 2.24));
+  margin: 0 auto;
+}
+
+.atlas-map {
+  transform-origin: 0 0;
+  transition: transform 0.75s cubic-bezier(0.4, 0, 0.15, 1);
+}
+
+.places {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The country you're looking at, painted finer */
+.atlas-near {
+  --soft: transparent, #000 4%, #000 96%, transparent;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  mask:
+    linear-gradient(90deg, var(--soft)) intersect,
+    linear-gradient(var(--soft));
+  opacity: 0;
+  transition: opacity 0.25s 0.35s;
+}
+
+.atlas-open .atlas-near {
+  opacity: 1;
+  transition: opacity 0.2s 0.05s;
+}
+
+@starting-style {
+  .atlas-open .atlas-near:not(.near-under) {
+    opacity: 0;
+  }
+}
+
+/* From one country to another, while the map moves fastest. The one below shows right up to its edges. */
+.near-under {
+  mask: none;
+}
+
+.atlas-open .near-under ~ .atlas-near:not(.near-under) {
+  transition: opacity 0.4s 0.1s;
+}
+
+.atlas-open .atlas-near.near-leaving {
+  opacity: 0;
+}
+
+.atlas-map > :is(svg, .places) {
+  transition: opacity 0.2s 0.35s;
+}
+
+.atlas-open .atlas-map > :is(svg, .places) {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.atlas-open .place {
+  pointer-events: none;
+}
+
+.atlas-sheet svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.atlas-sheet :is(path, circle) {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 0.05;
+  stroke-linejoin: round;
+  cursor: auto;
+}
+
+.atlas-sheet .elsewhere {
+  cursor: zoom-in;
+}
+
+.atlas-sheet .elsewhere:hover {
+  stroke: var(--white);
+}
+
+.place {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 0.25rem 0.4rem;
+  pointer-events: auto;
+  font-size: 0.92rem;
+  text-decoration: none;
+}
+
+.place-above {
+  translate: -50% -100%;
+}
+
+.place-below {
+  translate: -50% 0;
+}
+
+/* Names lie straight on the map, small, with a little paper showing around them */
+.place,
+.city span:not(.drawing),
+.atlas > header h2 {
+  --paper: #fdf4e0;
+  font-family: var(--text);
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-shadow:
+    0 0 0.2rem var(--paper),
+    0 0 0.25rem var(--paper),
+    0 0 0.4rem var(--paper),
+    0 0 0.6rem var(--paper);
+}
+
+.atlas > header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+
+/* The names and pins on the country you're looking at. This lies exactly over the whole world map.
+   --p is a unit of the pin's drawing. */
+.cities {
+  --p: 5.8rem;
+  position: absolute;
+  pointer-events: none;
+  --ride: left 0.75s cubic-bezier(0.4, 0, 0.15, 1),
+    top 0.75s cubic-bezier(0.4, 0, 0.15, 1),
+    width 0.75s cubic-bezier(0.4, 0, 0.15, 1),
+    height 0.75s cubic-bezier(0.4, 0, 0.15, 1);
+  transition: var(--ride);
+}
+
+.cities:focus {
+  outline: none;
+}
+
+.atlas:not(.atlas-open) .cities {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    var(--ride),
+    opacity 0.15s,
+    visibility 0s 0.15s;
+}
+
+/* The map comes to a stop first */
+.atlas-open .city {
+  animation: settle 0.3s 0.75s backwards;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.city {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.city i {
+  position: absolute;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #3a3034;
+  translate: -50% -50%;
+}
+
+.city span:not(.drawing) {
+  position: absolute;
+  left: 0.55rem;
+  translate: 0 -50%;
+  font-size: 0.8rem;
+}
+
+.city-left span:not(.drawing) {
+  left: auto;
+  right: 0.55rem;
+}
+
+.city .pin {
+  position: absolute;
+  left: calc(var(--p) * -0.32);
+  top: calc(var(--p) * -0.5);
+  width: calc(var(--p) * 0.64);
+  transition: translate 0.15s ease-out;
+}
+
+.city-pinned span:not(.drawing) {
+  left: calc(var(--p) * 0.31);
+  top: calc(var(--p) * -0.33);
+  isolation: isolate;
+  padding: 0.3rem 0.35rem;
+  font-size: 0.92rem;
+}
+
+/* One stroke of the brush behind the name you point at, or the city you're in */
+.city-pinned span:not(.drawing)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -0.35rem 0 -0.2rem;
+  background: var(--ink);
+  clip-path: polygon(0 30%, 4% 12%, 22% 5%, 55% 8%, 86% 2%, 98% 10%, 95% 24%, 100% 33%, 94% 47%, 99% 60%, 93% 72%, 97% 88%, 72% 94%, 38% 91%, 9% 98%, 2% 82%, 3% 55%);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.city-pinned.city-left span:not(.drawing) {
+  left: auto;
+  right: calc(var(--p) * 0.31);
+}
+
+.city-low span:not(.drawing) {
+  left: calc(var(--p) * 0.08);
+  top: calc(var(--p) * 0.22);
+}
+
+/* A pin that opens: its head and its name both take clicks */
+a.city > span:not(.drawing) {
+  pointer-events: auto;
+}
+
+a.city::before {
+  --at: 0.15;
+  content: '';
+  position: absolute;
+  left: calc(var(--p) * var(--at));
+  top: calc(var(--p) * -0.3);
+  width: calc(var(--p) * 0.36);
+  height: calc(var(--p) * 0.44);
+  translate: -50% -50%;
+  border-radius: 1rem;
+  pointer-events: auto;
+}
+
+a.lean-left::before {
+  --at: -0.15;
+}
+
+a.city:hover .pin {
+  translate: 0 -5px;
+}
+
+a.city:is(:hover, [aria-current]) span:not(.drawing) {
+  color: var(--white);
+  text-shadow: none;
+}
+
+a.city:is(:hover, [aria-current]) span:not(.drawing)::before {
+  opacity: 1;
+}
+
+a.city[aria-current] span:not(.drawing)::before {
+  background: #bf3523;
+}
+
+a.city:focus-visible {
+  outline: none;
+}
+
+a.city:focus-visible span:not(.drawing) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Where a city's window can go */
+.atlas-side {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cities[data-tight] .city-minor {
+  display: none;
+}
+
+/* A sheet of paper laid on the map, with the photos straight on it */
+.window.city-window {
+  max-height: min(calc(100% - var(--y) - 1.2rem), var(--limit));
+  border: 0;
+  pointer-events: auto;
+}
+
+.window.city-window > header {
+  height: auto;
+  padding: 1rem 0.9rem 0.3rem 1.4rem;
+  border: 0;
+}
+
+.window.city-window > header h2 {
+  font-size: 2.1rem;
+  line-height: 1.1;
+}
+
+.window.city-window .window-body {
+  padding: 0 1.4rem 1.4rem;
+}
+
+.city-window .when {
+  margin: 0 0 0.6rem;
+  color: var(--soft);
+}
+
+.city-window .words {
+  margin-bottom: 1rem;
+}
+
+/* Small places that share a pin */
+.spot + .spot {
+  margin-top: 1.5rem;
+}
+
+.spot h3 {
+  margin: 0 0 0.5rem;
+  font: 600 1.35rem/1.2 var(--sign);
+}
+
+.city-window .window-body > :last-child {
+  margin-bottom: 0;
+}
+
+.atlas-key {
+  display: flex;
+  gap: 1.6rem;
+  margin: 0;
+  font: 600 1.25rem/1.4 var(--sign);
+}
+
+.atlas-key span::before {
+  content: '';
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-right: 0.5rem;
+  border-radius: 0.3rem;
+  background: #d9583f;
+  vertical-align: -0.12rem;
+}
+
+.atlas-key .pinned::before {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: #48657e;
+}
+
+.atlas-key .home::before {
+  background: #eeb04a;
+}
+
+/* ─── The computer ──────────────────────────────────────────────────────── */
+/* Zhihang's desk, with the computer taking up most of the view. --u is one unit of the drawings in
+   closeup.ts, and --line is the back edge of the desk, behind the foot of the monitor. */
+.desk {
+  --mw: 78vw;
+  --mh: 75dvh;
+  --top: 2.2dvh;
+  --u: max(min(6vw, 10dvh), 4vw);
+  --bezel: calc(var(--u) * 0.24);
+  --line: calc(var(--top) + var(--mh) - var(--u) * 0.7);
+  /* The middle of the gap beside the computer */
+  --gap: calc((100vw - var(--mw)) / 4);
+  overflow: hidden;
+  background: #dbe8d3;
+}
+
+.desk > * {
+  position: absolute;
+}
+
+.desk-wall {
+  left: 0;
+  bottom: 0;
+  width: max(100vw, calc(100dvh * 18 / 11));
+}
+
+.desk-top {
+  left: calc(50% - var(--u) * 13);
+  top: var(--line);
+  width: calc(var(--u) * 26);
+}
+
+.case,
+.screen {
+  left: calc(50% - var(--mw) / 2);
+  top: var(--top);
+  width: var(--mw);
+  height: var(--mh);
+}
+
+.case .drawing {
+  position: absolute;
+  inset: 0;
+}
+
+.thing {
+  top: calc(var(--line) + (var(--y) - var(--h)) * var(--u));
+  width: calc(var(--w) * var(--u));
+}
+
+.thing.on-left {
+  left: calc(var(--gap) + (var(--x) - var(--w) / 2) * var(--u));
+}
+
+.thing.on-right {
+  right: calc(var(--gap) - (var(--x) + var(--w) / 2) * var(--u));
+}
+
+.thing canvas {
+  transition: translate 0.18s ease-out;
+}
+
+.thing:hover canvas {
+  translate: 0 -4px;
+}
+
+.screen {
+  container: screen / size;
+  display: flex;
+  flex-direction: column;
+  border: var(--bezel) solid transparent;
+  background-clip: padding-box !important;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: calc(var(--bezel) + 0.4rem);
+  background: #d5e6de;
+}
+
+.wallpaper {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  width: max(100cqw, 60rem, 142cqh);
+}
+
+.wallpaper .drawing + .drawing {
+  position: absolute;
+  inset: 0;
+}
+
+.bar {
+  position: relative;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  height: 2.9rem;
+  margin: 0.5rem 0.5rem 0;
+  padding: 0 0.3rem 0 1rem;
+  border-radius: 0.5rem;
+  background: rgb(255 253 246 / 0.88);
+}
+
+.bar-name {
+  font: 700 1.3rem/1 var(--sign);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bar nav {
+  display: flex;
+  flex: 1;
+}
+
+.bar nav div {
+  position: relative;
+}
+
+.bar nav button {
+  height: 2.2rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: none;
+  font-weight: 500;
+}
+
+.bar nav button:hover,
+.bar nav button[aria-expanded='true'] {
+  background: #dbe8da;
+}
+
+.bar ul {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 0.5rem);
+  min-width: 13rem;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border-radius: 0.5rem;
+  background: var(--white);
+  box-shadow: 0 0.8rem 1.8rem -0.6rem rgb(20 50 40 / 0.55);
+}
+
+.bar li a {
+  display: block;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.3rem;
+  text-decoration: none;
+}
+
+.bar li a:hover {
+  background: #dbe8da;
+  color: inherit;
+}
+
+.bar time {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Six icons and two headings run down the left, and shrink to fit a short screen */
+.icons {
+  --icon: clamp(1.9rem, calc((100cqh - 19.5rem) / 6), 4rem);
+  position: absolute;
+  inset: 0.7rem 0.6rem 0.4rem;
+  display: grid;
+  grid-template: 'projects experience' auto 'story experience' 1fr / 8rem 8rem;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.5rem 0;
+}
+
+.icons .projects {
+  grid-area: projects;
+}
+
+.icons .experience {
+  grid-area: experience;
+}
+
+.icons .story {
+  grid-area: story;
+}
+
+.icons h2 {
+  margin: 0;
+  text-align: center;
+  font: 700 1.2rem/1.4 var(--sign);
+}
+
+.icons a {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.1rem;
+  padding: 0.2rem 0.2rem 0.25rem;
+  border-radius: 0.5rem;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.icons a:hover {
+  background: rgb(255 253 246 / 0.6);
+  color: inherit;
+}
+
+.icon {
+  width: 4.2rem;
+  height: 4.2rem;
+}
+
+.icons a > span:last-child {
+  padding: 0 0.35rem 0.05rem;
+  border-radius: 0.3rem;
+  background: rgb(255 253 246 / 0.72);
+}
+
+.icons a .icon {
+  width: var(--icon);
+  height: var(--icon);
+  transition: translate 0.15s ease-out;
+}
+
+.icons a:hover .icon {
+  translate: 0 -3px;
+}
+
+/* On a short screen the names go beside the icons */
+@container screen (height < 31rem) {
+  .icons {
+    --icon: 1.75rem;
+    grid-template-columns: 8.5rem 8.5rem;
+  }
+
+  .icons h2 {
+    padding-left: 0.4rem;
+    text-align: left;
+    font-size: 1.1rem;
+  }
+
+  .icons a {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.1rem 0.2rem;
+    text-align: left;
+    font-size: 0.9rem;
+  }
+}
+
+/* Windows, inked like everything else in the room */
+.window {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: flex;
+  flex-direction: column;
+  width: var(--w);
+  height: var(--h);
+  max-height: min(calc(100% - var(--y) - 0.75rem), var(--limit));
+  border: 2px solid #3a3a40;
+  border-radius: 0.7rem;
+  background: var(--white);
+  box-shadow: 0 0.6rem 1.2rem -0.6rem rgb(20 50 40 / 0.5);
+  animation: window 0.18s ease-out;
+}
+
+.window.front {
+  box-shadow: 0 1.6rem 2.8rem -1rem rgb(20 50 40 / 0.65);
+}
+
+@keyframes window {
+  from {
+    opacity: 0;
+    transform: translateY(0.8rem) scale(0.97);
+  }
+}
+
+.window.full {
+  inset: 0.5rem;
+  width: auto;
+  height: auto;
+  max-height: none;
+}
+
+.window > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.1rem;
+  height: 2.6rem;
+  padding: 0 0.35rem 0 1rem;
+  border-bottom: 2px solid #3a3a40;
+  border-radius: 0.58rem 0.58rem 0 0;
+  background: #e9e4d6;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.window.city-window > header {
+  background: none;
+}
+
+.window.front:not(.city-window) > header {
+  background: #b9d6c6;
+}
+
+.window > header:active {
+  cursor: grabbing;
+}
+
+.window > header h2 {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font: 700 1.2rem/1.2 var(--sign);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.window > header button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.35rem;
+  background: none;
+}
+
+.window > header button:hover {
+  background: rgb(255 253 246 / 0.7);
+}
+
+.window svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.window-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(34 48 43 / 0.3) transparent;
+  border-radius: 0 0 0.58rem 0.58rem;
+}
+
+/* What you pull on to resize a window: mostly outside it, so the scroll bar stays free */
+.edge {
+  --out: -7px;
+  --long: 10px;
+  position: absolute;
+  touch-action: none;
+}
+
+@media (pointer: coarse) {
+  .edge {
+    --out: -16px;
+    --long: 22px;
+  }
+}
+
+.edge:is(.edge-n, .edge-s) {
+  inset-inline: 0;
+  height: var(--long);
+  cursor: ns-resize;
+}
+
+.edge:is(.edge-e, .edge-w) {
+  inset-block: 0;
+  width: var(--long);
+  cursor: ew-resize;
+}
+
+.edge:is(.edge-ne, .edge-nw, .edge-se, .edge-sw) {
+  width: 1.3rem;
+  height: 1.3rem;
+  cursor: nwse-resize;
+}
+
+.edge:is(.edge-ne, .edge-sw) {
+  cursor: nesw-resize;
+}
+
+.edge:is(.edge-n, .edge-ne, .edge-nw) {
+  top: var(--out);
+}
+
+.edge:is(.edge-s, .edge-sw) {
+  bottom: var(--out);
+}
+
+.edge:is(.edge-e, .edge-ne) {
+  right: var(--out);
+}
+
+.edge:is(.edge-w, .edge-nw, .edge-sw) {
+  left: var(--out);
+}
+
+/* The corner that shows it can be done */
+.edge.edge-se {
+  right: 0;
+  bottom: 0;
+}
+
+.edge-se svg {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  color: var(--soft);
+}
+
+/* On paper, these wait for the pointer */
+@media (hover: hover) {
+  .city-window :is(.grow:not(:focus-visible), .edge-se svg) {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .city-window:hover :is(.grow, .edge-se svg) {
+    opacity: 1;
+  }
+}
+
+.window.full .edge {
+  display: none;
+}
+
+.page {
+  padding: 1.5rem 1.7rem 1.8rem;
+}
+
+.window.full .page {
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
+.page-top {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.page-top .icon {
+  flex: none;
+  width: 4.6rem;
+  height: 4.6rem;
+}
+
+.page h3 {
+  margin: 0;
+  font: 700 2.3rem/1.02 var(--sign);
+  text-wrap: balance;
+}
+
+.page dl {
+  margin: 1.1rem 0 1.2rem;
+}
+
+.page dl div {
+  display: flex;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-top: 1px solid #e0d8c4;
+}
+
+.page dl div:last-child {
+  border-bottom: 1px solid #e0d8c4;
+}
+
+.page dt {
+  flex: 0 0 6rem;
+  color: #35684a;
+  font-weight: 600;
+}
+
+.page dd {
+  margin: 0;
+}
+
+.home .hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  font-size: 1.1rem;
+}
+
+.home .hero .icon {
+  flex: none;
+  width: 8rem;
+  height: 10rem;
+  margin-right: 1.5rem;
+}
+
+.home .hero h3 {
+  margin-bottom: 0.6rem;
+  font-size: 3rem;
+}
+
+.home h4 {
+  margin: 1.5rem 0 0.5rem;
+  font: 700 1.45rem/1.1 var(--sign);
+}
+
+.home ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 0.2rem 0.8rem;
+  margin: 0 -0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.home li a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.9rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.5rem;
+  text-decoration: none;
+}
+
+.home li a:hover {
+  background: #e4efe2;
+  color: inherit;
+}
+
+.home li .icon {
+  grid-row: span 2;
+  width: 3.2rem;
+  height: 3.2rem;
+}
+
+.home li b {
+  align-self: end;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.home li b:last-of-type:has(+ span:empty) {
+  grid-row: span 2;
+  align-self: center;
+}
+
+.home li span:not(.icon) {
+  align-self: start;
+  color: var(--soft);
+  line-height: 1.3;
+}
+
+/* ─── Phones ────────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  /* The computer fills the width, and what's on the desk moves in front of it */
+  .desk {
+    --mw: calc(100vw - 0.5rem);
+    --mh: calc(100dvh - max(7rem, 28vw));
+    --top: 0.25rem;
+    --u: 10vw;
+    --gap: calc(var(--u) * 1.12);
+    --bezel: 0.4rem;
+  }
+
+  .thing {
+    top: calc(var(--line) + (3.15 - var(--h)) * var(--u));
+  }
+
+}
+
+@media (max-width: 720px) {
+  .masthead {
+    padding: 0.8rem 1rem 0.5rem;
+  }
+
+  .masthead h1 {
+    font-size: 2rem;
+  }
+
+  .masthead p {
+    margin: 0.15rem 0 0.2rem;
+  }
+
+  .masthead nav a {
+    padding: 0.3rem 0;
+  }
+
+  .zoom {
+    right: 1rem;
+    bottom: 1rem;
+  }
+
+  .hint {
+    left: 1.1rem;
+    bottom: 0.9rem;
+  }
+
+  #root:has(.card) .hint {
+    bottom: calc(58dvh + 0.7rem);
+  }
+
+  .card {
+    inset: auto 0 0;
+    width: auto;
+    height: 58dvh;
+    border-radius: 0.8rem 0.8rem 0 0;
+    animation-name: rise;
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(3rem);
+      opacity: 0;
+    }
+  }
+
+  /* The map is taller than the screen is wide, so it slides sideways */
+  .atlas > header {
+    padding: 0.8rem 1.1rem 0;
+  }
+
+  .shelf-open .shelf-scene {
+    translate: none;
+  }
+
+  .atlas-table {
+    padding: 4.55rem 1.1rem 1.3rem;
+    overflow-x: auto;
+  }
+
+  .atlas-open .atlas-table {
+    overflow: hidden;
+  }
+
+  .atlas-sheet {
+    width: calc(44dvh * 2.24);
+    margin: 0;
+  }
+
+  .atlas-key .pinned,
+  .city-minor {
+    display: none;
+  }
+
+  .atlas > header h2 {
+    font-size: 1.35rem;
+  }
+
+  .cities {
+    --p: 4.3rem;
+  }
+
+
+  .city-pinned span:not(.drawing) {
+    padding: 0.2rem 0.3rem;
+    font-size: 0.86rem;
+  }
+
+  .bar {
+    justify-content: space-between;
+  }
+
+  .bar nav,
+  .bar time {
+    display: none;
+  }
+
+  .area {
+    position: static;
+  }
+
+  .icons {
+    --icon: 4.2rem;
+    position: static;
+    display: block;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  .icons nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 0.7rem 0.4rem 0;
+  }
+
+  .icons h2 {
+    grid-column: 1 / -1;
+    padding-left: 0.5rem;
+    text-align: left;
+  }
+
+  .icons a {
+    font-size: 0.95rem;
+  }
+
+  /* One window at a time */
+  .window,
+  .window.full {
+    inset: 3.75rem 0.4rem 0.4rem;
+    width: auto;
+    height: auto;
+    max-height: none;
+  }
+
+  /* A city's window is a sheet that pulls up from the bottom */
+  .window.city-window {
+    inset: auto 0.5rem 0.5rem;
+    height: var(--h);
+    max-height: min(calc(100% - 0.5rem), var(--limit));
+  }
+
+  .window.city-window.full {
+    inset: 0.5rem;
+    height: auto;
+    max-height: none;
+  }
+
+  .window.city-window > header::before {
+    content: '';
+    position: absolute;
+    left: calc(50% - 1.3rem);
+    top: 0.45rem;
+    width: 2.6rem;
+    height: 0.25rem;
+    border-radius: 1rem;
+    background: rgb(34 48 43 / 0.45);
+  }
+
+  .window.city-window .window-body {
+    padding: 0 1rem 1rem;
+  }
+
+  .window.city-window > header {
+    padding: 1rem 0.6rem 0.2rem 1rem;
+  }
+
+  .window.city-window > header h2 {
+    font-size: 1.8rem;
+  }
+
+  .photos figcaption {
+    font-size: 1.1rem;
+  }
+
+  .window:not(.city-window) > header {
+    cursor: default;
+  }
+
+  .window .grow,
+  .edge {
+    display: none;
+  }
+
+  .page {
+    padding: 1.2rem 1.2rem 1.6rem;
+  }
+
+  .home .hero {
+    gap: 0.8rem;
+    font-size: 1rem;
+  }
+
+  .home .hero h3 {
+    font-size: 2.3rem;
+  }
+
+  .home .hero .icon {
+    width: 5rem;
+    height: 7.5rem;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
