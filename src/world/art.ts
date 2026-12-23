@@ -9,22 +9,17 @@ import { LONG, ROUND, cloudAt, hills } from './scenery';
 
 const portrait = (look: (typeof LOOKS)[keyof typeof LOOKS]): Draw => (pen) => person(pen, 0, 0, 0, look);
 
-export const ICONS: Record<string, { draw: Draw }> = {
-  home: { draw: portrait(LOOKS.now) },
-  'project-hub': { draw: o.board },
-  bittle: { draw: o.phone },
-  hack110: { draw: o.desk },
-  bookshelf: { draw: o.shelf },
-  restaurant: { draw: o.takeout(0, 0) },
-  copenhagen: { draw: o.boat },
-  'comp311-uta': { draw: o.chip },
-  'pearl-hack': { draw: o.oyster },
-  'before-college': { draw: portrait(LOOKS.kid) },
-  college: { draw: o.oldWell },
+export const ICONS: Record<string, Draw> = {
+  home: portrait(LOOKS.now),
+  'project-hub': o.board,
+  bittle: o.phone,
+  restaurant: o.takeout(0, 0),
+  copenhagen: o.boat,
+  'comp311-uta': o.chip,
+  'pearl-hack': o.oyster,
+  'before-college': portrait(LOOKS.kid),
+  college: o.oldWell,
 };
-
-/** The wallpaper is this many units across and down. */
-export const WALL = { x: 0, y: 0, w: 18, h: 11 };
 
 /** An animal at a place in the picture rather than on the floor, with a shadow this wide. */
 const at = (pet: (x: number, y: number) => Draw, x: number, y: number, wide: number): Draw => (pen) => {
@@ -43,10 +38,11 @@ const ground = (top: P2[], color: string, blades: string): Draw => (pen) => {
   }
 };
 
-export const WALLPAPER: { name: string; draw: Draw; fades?: boolean; drifts?: boolean }[] = [
-  { name: 'far-hills', draw: hills(8.8, [[1.2, 3.6, 2.4], [4.4, 5, 2.6], [8.2, 3.4, 2.5], [12.2, 5.6, 2.9], [16.2, 4.1, 2.7]], '#a8cbc4'), fades: true },
-  { name: 'wall-clouds', draw: (pen) => [cloudAt(3.4, 2.5, 1, LONG), cloudAt(13.9, 2.1, 0.8, ROUND), cloudAt(9.4, 4.4, 0.8, LONG)].forEach((draw) => draw(pen)), drifts: true },
-  { name: 'near-hills', draw: hills(10.6, [[-0.4, 3.2, 2.9], [6.4, 2.7, 3], [10.4, 2.2, 2.4], [17.4, 3.5, 3.2]], '#86b5a4') },
-  { name: 'meadow', draw: ground([[-1, 9], [2, 8.75], [5, 8.95], [9, 9.35], [13, 9.1], [16, 8.7], [19, 8.8]], '#9cc487', '#5f9a6a') },
-  { name: 'wall-pets', draw: (pen) => [at(strawberry, 14.1, 9.95, 0.9), at(sesame, 12.4, 10.2, 0.54), at(sunshine, 15.9, 10.15, 0.48)].forEach((draw) => draw(pen)) },
-];
+/** From back to front, 18 units across and 11 down. */
+export const WALLPAPER: Record<string, Draw> = {
+  'far-hills': hills(8.8, [[1.2, 3.6, 2.4], [4.4, 5, 2.6], [8.2, 3.4, 2.5], [12.2, 5.6, 2.9], [16.2, 4.1, 2.7]], '#a8cbc4'),
+  clouds: (pen) => [cloudAt(3.4, 2.5, 1, LONG), cloudAt(13.9, 2.1, 0.8, ROUND), cloudAt(9.4, 4.4, 0.8, LONG)].forEach((draw) => draw(pen)),
+  'near-hills': hills(10.6, [[-0.4, 3.2, 2.9], [6.4, 2.7, 3], [10.4, 2.2, 2.4], [17.4, 3.5, 3.2]], '#86b5a4'),
+  meadow: ground([[-1, 9], [2, 8.75], [5, 8.95], [9, 9.35], [13, 9.1], [16, 8.7], [19, 8.8]], '#9cc487', '#5f9a6a'),
+  pets: (pen) => [at(strawberry, 14.1, 9.95, 0.9), at(sesame, 12.4, 10.2, 0.54), at(sunshine, 15.9, 10.15, 0.48)].forEach((draw) => draw(pen)),
+};

@@ -7,10 +7,11 @@ import { UNIT, closeUpsOf, lookAt, type CloseUp, type Room } from './country';
 import { Drawing } from './Drawing';
 import { Frame, type Win } from './Frame';
 import { useOutside } from './outside';
-import { isPainted, later, painted } from './painted';
+import { finishedPicture, order } from './painter';
 import { PhotoGrid } from './PhotoGrid';
+import { lineUp } from './pictures';
 import { Pin } from './Pin';
-import { BIG_MAP, bigMap } from './room';
+import { BIG_MAP } from './room';
 import { StepBack } from './StepBack';
 import { Words } from './Words';
 
@@ -24,7 +25,7 @@ const ring = (shapes: Shapes) => {
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   return { cx: (left + right) / 2, cy: (top + bottom) / 2, r: Math.max(0.3, Math.hypot(right - left, bottom - top) / 2) };
 };
-const DETAIL = window.devicePixelRatio >= 1.5 ? 1.5 : 1.2;
+const DETAIL = window.devicePixelRatio >= 1.5 ? 1.5 : 1;
 
 const REM = parseFloat(getComputedStyle(document.documentElement).fontSize);
 
@@ -85,7 +86,7 @@ function Spot({ city, href, here }: { city: City; href?: string; here: boolean }
   );
 }
 
-/** What Zhihang did in a city. */
+/** What Zhi Hang did in a city. */
 function CityPage({ id }: { id: string }) {
   const { when, body, photos, spots } = CITY_NOTES[id];
   return (
@@ -123,6 +124,30 @@ const placeNear = ({ area, box, home }: Near) => {
   const width = box.w * UNIT;
   return { width, transform: `translate(${area.x * home.w}px, ${area.y * home.h}px) scale(${(area.w * home.w) / width})` };
 };
+
+const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** Has a country painted at the size it'll be seen. */
+const paintUp = (one: CloseUp, now = false) => order({ name: one.name, area: one.area, box: one.box, detail: DETAIL }, now);
+
+/** The finer painting, once there is one. Until then the world map shows, a little blurred. */
+function NearPicture({ one }: { one: Near }) {
+  const [, setReady] = useState(false);
+  const picture = finishedPicture(one.name);
+  useEffect(() => {
+    let here = true;
+    void paintUp(one, true).then(() => here && setReady(true));
+    return () => {
+      here = false;
+    };
+  }, [one]);
+  const { w, h } = one.box;
+  return (
+    <span className="drawing" style={{ aspectRatio: `${w} / ${h}` }}>
+      {picture && <img src={picture.src} alt="" draggable={false} decoding="sync" style={lineUp(picture, one.box)} />}
+    </span>
+  );
+}
 
 interface Props {
   country?: string;
@@ -180,12 +205,7 @@ export function MapView({ country, city, onGo, onBack }: Props) {
     const soon = setTimeout(() => {
       const [at, now] = [home(), { w: window.innerWidth, h: window.innerHeight }];
       if (!at) return;
-      for (const { id } of COUNTRY_NOTES) {
-        later(() => {
-          const [{ name, draw }] = closeUpsOf(id, at, usualRooms(now));
-          painted(name, draw, DETAIL);
-        });
-      }
+      for (const { id } of COUNTRY_NOTES) void paintUp(closeUpsOf(id, at, usualRooms(now))[0]);
     }, 900);
     return () => clearTimeout(soon);
   }, []);
@@ -225,29 +245,34 @@ export function MapView({ country, city, onGo, onBack }: Props) {
     const moving = !!before && before.size === size;
     // Names that were just added start where the map is now
     if (moving && open && before.country !== open.id) put(names, before.country ? to : at, false);
+    world.dataset.moving = '';
     put(world, to, moving);
     put(names, to, moving);
+    const trips = world.getAnimations().map((trip) => trip.finished);
+    void Promise.allSettled(trips).then(() => {
+      // Unless it's already on its way somewhere else
+      if (!world.getAnimations().length) delete world.dataset.moving;
+    });
 
     if (!open) return;
     let here = true;
+    const next = closeUpsOf(open.id, at, usualRooms(size), visiting && room).map((one): Near => ({ ...one, home: at }));
+    const made = next.map((one) => paintUp(one, true));
     const show = () => {
-      const next = closeUpsOf(open.id, at, usualRooms(size), visiting && room).map((one): Near => ({ ...one, home: at }));
       if (!moving || !before.country || before.country === open.id) return setNear(next);
       const swap = () =>
         setNear((had) => {
           const old = had.filter((one) => !one.gone).map((one): Near => ({ ...one, gone: true }));
-          const [below, above] = old.length && old[0].area.w > next[0].area.w ? [old, next] : [next, old];
+          // Far apart, there's nothing to line up, and each fades by itself
+          if (!old.some((one) => overlap(one.area, next[0].area))) return [...old, ...next];
+          const [below, above] = old[0].area.w > next[0].area.w ? [old, next] : [next, old];
           return [...below.map((one) => ({ ...one, under: true })), ...above.map((one) => ({ ...one, under: false }))];
         });
-      if (next.every(({ name }) => isPainted(name))) return swap();
+      if (next.every(({ name }) => finishedPicture(name))) return swap();
       // The last country stays until this one is painted
-      later(() => {
-        if (!here) return;
-        for (const { name, draw } of next) painted(name, draw, DETAIL);
-        swap();
-      });
+      void Promise.all(made).then(() => here && swap());
     };
-    // Painting would hold up a map that's on the move
+    // Something this big would hold up a map that's on the move
     const wait = moving && before.country === open.id ? setTimeout(show, 800) : show();
     return () => {
       here = false;
@@ -276,14 +301,14 @@ export function MapView({ country, city, onGo, onBack }: Props) {
   const outside = useOutside(visiting ? '.window, .elsewhere' : '.window, path, circle', onBack);
 
   return (
-    <section {...outside} ref={self} className={`atlas${open ? ' atlas-open' : ''}`} tabIndex={-1} aria-label="Where Zhihang has been">
+    <section {...outside} ref={self} className={`atlas${open ? ' atlas-open' : ''}`} tabIndex={-1} aria-label="Where Zhi Hang has been">
       <div ref={table} className="atlas-table">
         <div ref={sheet} className="atlas-sheet">
           <div ref={map} className="atlas-map">
-            <Drawing name="map" draw={bigMap} detail={1.5} box={BOX} />
+            <Drawing name="map" box={BOX} />
             {near.map((one) => (
               <div key={one.name} className={`atlas-near${one.under ? ' near-under' : one.gone ? ' near-leaving' : ''}`} style={placeNear(one)}>
-                <Drawing name={one.name} draw={one.draw} detail={DETAIL} box={one.box} />
+                <NearPicture one={one} />
               </div>
             ))}
             <svg viewBox={`0 0 ${BIG_MAP.w} ${BIG_MAP.h}`} aria-hidden="true">

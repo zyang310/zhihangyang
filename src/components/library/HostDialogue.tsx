@@ -4,7 +4,7 @@ import { PROFILE } from '../../data/profile';
 import { PLATES } from '../../data/scene';
 
 const CHARS_PER_SECOND = 45;
-const FIRST_NAME = PROFILE.name.split(' ')[0];
+const FIRST_NAME = PROFILE.firstName;
 
 /** Zhi's face (from the "looks up" photo), or nothing for a plate without one. */
 function faceStyle(): CSSProperties | undefined {

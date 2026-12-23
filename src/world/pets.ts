@@ -1,5 +1,5 @@
-import { capsule, oval, smooth, type P2 } from './paint';
-import { project, type Draw } from './pen';
+import { capsule, oval, project, smooth, type P2 } from './paint';
+import type { Draw } from './pen';
 
 // The animals, drawn from their photos. Each faces left, standing on x, y. Frame 1 swishes the tail,
 // and frames 2 and 3 are the two halves of a step.

@@ -4,15 +4,6 @@ import type { Draw, Pen } from './pen';
 // Things painted around the scene. Positions are in picture units: 0,0 is the back corner
 // of the floor, x to the right, y down.
 
-export interface Piece {
-  draw: Draw;
-  /** Over the tiles' lower edges, instead of behind everything. */
-  front?: boolean;
-  still?: boolean;
-  /** Fades into the page towards its foot. */
-  fades?: boolean;
-}
-
 /** A curled cloud. Each puff is [x, height, radius]; its base sits on y. */
 function cloud(pen: Pen, x: number, y: number, s: number, puffs: [number, number, number][], color: string) {
   const left = puffs[0];

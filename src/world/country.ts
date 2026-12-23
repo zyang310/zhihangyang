@@ -1,8 +1,6 @@
-import { FINER, SEA, SHAPE, drawAtlas, locate, type CountryId } from './atlas';
+import { SHAPE, locate, type CountryId } from './atlas';
 import type { Box } from './closeup';
-import type { P2 } from './paint';
-import { forget } from './painted';
-import type { Draw } from './pen';
+import { forget } from './painter';
 
 // Zooming in on a country. The world map grows until the country fills the window, and the part of it
 // you then see is painted again with finer coasts.
@@ -58,49 +56,12 @@ export interface CloseUp {
   /** The part of the world map it covers, in shares of its width and height. */
   area: Box;
   box: Box;
-  draw: Draw;
   /** How tall the whole world map would be at this size. */
   tall: number;
 }
 
 /** Window pixels to a unit of the drawing. */
 export const UNIT = 92;
-
-/** Cuts a shape off at the edges of a box. */
-function crop(pts: P2[], w: number, h: number): P2[] {
-  const sides: [axis: 0 | 1, limit: number, keep: 1 | -1][] = [[0, -0.1, 1], [0, w + 0.1, -1], [1, -0.1, 1], [1, h + 0.1, -1]];
-  return sides.reduce<P2[]>((shape, [axis, limit, keep]) => {
-    const inside = (p: P2) => (p[axis] - limit) * keep >= 0;
-    return shape.flatMap((p, i) => {
-      const from = shape[(i + shape.length - 1) % shape.length];
-      if (inside(p) === inside(from)) return inside(p) ? [p] : [];
-      const t = (limit - from[axis]) / (p[axis] - from[axis]);
-      const cut: P2 = [from[0] + (p[0] - from[0]) * t, from[1] + (p[1] - from[1]) * t];
-      return inside(p) ? [cut, p] : [cut];
-    });
-  }, pts);
-}
-
-const drawArea = (area: Box, w: number, h: number): Draw => {
-  const at = ([x, y]: P2): P2 => [((x - area.x) / area.w) * w, ((y - area.y) / area.h) * h];
-  return (pen) => {
-    pen.shape([[-0.1, -0.1], [w + 0.1, -0.1], [w + 0.1, h + 0.1], [-0.1, h + 0.1]], SEA, 3, false);
-    drawAtlas(
-      {
-        fill: (pts, color) => {
-          const shape = crop(pts.map(at), w, h);
-          if (shape.length > 2) pen.shape(shape, color, 3, false);
-        },
-        line: (pts, thick, color, closed) => {
-          const shape = closed ? crop(pts.map(at), w, h) : pts.map(at).map(([x, y]): P2 => [Math.max(-0.1, Math.min(w + 0.1, x)), y]);
-          if (shape.length > 2 || (shape.length === 2 && shape[0][1] > 0 && shape[0][1] < h)) pen.mark(shape, 0.028 * thick, color, closed);
-        },
-        pin: () => {},
-      },
-      FINER,
-    );
-  };
-};
 
 /** The part of the world map seen in these rooms, and a little more on every side. */
 function seen(id: CountryId, home: Box, rooms: Room[], extra: number): Box {
@@ -135,7 +96,7 @@ function closeUp(country: CountryId, home: Box, rooms: Room[], had?: CloseUp): C
   }
   const area = needs(0.05);
   const [w, h] = [(area.w * tall * SHAPE) / UNIT, (area.h * tall) / UNIT];
-  return { name: `map-${country}-${++count}`, area, box: { x: 0, y: 0, w, h }, draw: drawArea(area, w, h), tall };
+  return { name: `map-${country}-${++count}`, area, box: { x: 0, y: 0, w, h }, tall };
 }
 
 const kept = new Map<CountryId, CloseUp[]>();

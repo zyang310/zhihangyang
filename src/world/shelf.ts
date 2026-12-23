@@ -5,7 +5,7 @@ import { rgb, shade, smooth, type P2 } from './paint';
 import type { Draw, Pen } from './pen';
 import { CREAM, DARK_WOOD, TRIM, WOOD, blossom, readingCover } from './room';
 
-// Zhihang's bookcase, facing you. In picture units, from the case's top left corner; the page lays
+// Zhi Hang's bookcase, facing you. In picture units, from the case's top left corner; the page lays
 // everything out around it in ShelfView.tsx. The books are in books.ts.
 
 const TOP = 0.2;
@@ -68,15 +68,15 @@ export const bookcase: Draw = (pen) => {
 };
 
 // ─── On the shelves ─────────────────────────────────────────────────────────
-/** The book Zhihang is reading, cover out. */
-const reading: Draw = (pen) => {
+/** The book Zhi Hang is reading, cover out. */
+export const reading: Draw = (pen) => {
   pen.shape(rect(0.06, 0.05, 1.08, 1.27), '#fbf4e2', 3);
   pen.shape(rounded(0, 0, 1.08, 1.29, 0.04), '#2f3a5c', 3);
   put(pen, 0, 1.29, 2.08, (p) => readingCover(p.facing(0, 0)));
 };
 
 /** The Old Well at Chapel Hill. */
-const oldWell: Draw = (pen) => {
+export const oldWell: Draw = (pen) => {
   const f = pen.facing(0.65, 1.3);
   f.rect(-0.65, 0, 1.3, 0.08, '#c98f74', true);
   f.rect(-0.55, 0.08, 1.1, 0.07, '#e9e4d8', true);
@@ -97,7 +97,7 @@ const oldWell: Draw = (pen) => {
 };
 
 /** A takeout box from the family restaurant, asleep. */
-const takeout: Draw = (pen) => {
+export const takeout: Draw = (pen) => {
   const f = pen.facing(0.4, 0.86);
   pen.mark(Array.from({ length: 13 }, (_, i): P2 => [0.4 - Math.cos((i / 12) * Math.PI) * 0.33, 0.34 - Math.sin((i / 12) * Math.PI) * 0.33]), 0.028, '#6e6a72');
   f.poly([[-0.36, 0.52], [0.36, 0.52], [0.24, 0.66], [-0.24, 0.66]], '#f1ecdf', true);
@@ -107,11 +107,11 @@ const takeout: Draw = (pen) => {
   f.line([[-0.035, 0.21], [0, 0.185], [0.035, 0.21]], 0.024, '#c4483a');
 };
 /** The lucky cat, moved from where it was drawn. */
-const luckyCat: Draw = (pen) => pen.mini([6.75, 2.28, 1.09], [0.21, -0.21, -0.74], 1.05, cat);
+export const luckyCat: Draw = (pen) => pen.mini([6.75, 2.28, 1.09], [0.21, -0.21, -0.74], 1.05, cat);
 
 export interface Kept {
+  /** What it looks like is in drawings.ts, under this name. */
   name: string;
-  draw: Draw;
   box: Box;
   /** Its lower left corner on the bookcase. */
   x: number;
@@ -120,10 +120,10 @@ export interface Kept {
   opens?: string;
 }
 export const KEPT: Kept[] = [
-  { name: 'shelf-reading', draw: reading, box: { x: 0, y: 0, w: 1.14, h: 1.32 }, x: 0.62, foot: footOf(1), opens: 'shelf/three-body' },
-  { name: 'shelf-well', draw: oldWell, box: { x: 0, y: 0, w: 1.3, h: 1.3 }, x: 0.75, foot: footOf(3), opens: 'desk/college' },
-  { name: 'shelf-takeout', draw: takeout, box: { x: 0, y: 0, w: 0.8, h: 0.86 }, x: 3.4, foot: 0, opens: 'desk/restaurant' },
-  { name: 'shelf-cat', draw: luckyCat, box: { x: 0, y: 0, w: 0.7, h: 0.95 }, x: 5.3, foot: 0 },
+  { name: 'shelf-reading', box: { x: 0, y: 0, w: 1.14, h: 1.32 }, x: 0.62, foot: footOf(1), opens: 'shelf/three-body' },
+  { name: 'shelf-well', box: { x: 0, y: 0, w: 1.3, h: 1.3 }, x: 0.75, foot: footOf(3), opens: 'desk/college' },
+  { name: 'shelf-takeout', box: { x: 0, y: 0, w: 0.8, h: 0.86 }, x: 3.4, foot: 0, opens: 'desk/restaurant' },
+  { name: 'shelf-cat', box: { x: 0, y: 0, w: 0.7, h: 0.95 }, x: 5.3, foot: 0 },
 ];
 
 // ─── Around the bookcase ────────────────────────────────────────────────────

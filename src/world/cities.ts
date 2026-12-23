@@ -9,7 +9,7 @@ export interface City {
   name: string;
   /** Longitude and latitude. */
   at: P2;
-  /** Zhihang has been here. */
+  /** Zhi Hang has been here. */
   pin?: 'left' | 'right';
   /** Which side the name goes, if not the way the pin leans. */
   side?: 'left' | 'right';

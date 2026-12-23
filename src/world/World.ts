@@ -1,10 +1,9 @@
 import { COVERS } from './content';
 import { PLACE, route, tileAt } from './map';
-import type { P2 } from './paint';
-import { paint, project, type Picture } from './pen';
-import { LOOKS, person, type Pose, type View } from './person';
-import type { Rect, Sprite, Tile } from './place';
-import { heart } from './room';
+import { project, type P2 } from './paint';
+import type { Pose, View } from './person';
+import { Shown } from './pictures';
+import type { Rect, Sprite } from './place';
 
 /** CSS pixels per unit before the camera zooms. */
 const BASE = 50;
@@ -12,13 +11,14 @@ const { view: VIEW, spots: SPOTS } = PLACE;
 /** The closest a visitor can zoom, in pixels per unit. */
 const CLOSEST = 170;
 const WALK = 3.1; // units a second
+/** How long an animal hops about after being petted, in milliseconds. */
+const HAPPY = 3000;
 
 interface Actor {
   el: HTMLDivElement;
   sprite: Sprite;
-  pictures: Picture[];
+  pictures: Shown[];
   z: number;
-  seed: number;
   timer?: number;
   pet?: Pet;
 }
@@ -41,6 +41,8 @@ interface Pet extends Walker {
   tag: HTMLButtonElement;
   /** Half the floor it takes up. */
   room: number;
+  /** It was just petted, and stops hopping when this timer runs out. */
+  happy?: number;
 }
 
 interface Options {
@@ -51,7 +53,7 @@ interface Options {
   still: boolean;
 }
 
-const nextFrame = () => new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done)));
+const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 const around = ([x, y]: P2, r: number): Rect => [x - r, y - r, x + r, y + r];
 
@@ -72,22 +74,23 @@ function advance(who: Walker, far: number): P2 | null {
   return way;
 }
 
-/** The canvas: draws the tiles, moves the camera, and walks Zhihang and the animals around. */
+/** The room: puts the pictures in place, moves the camera, and walks Zhi Hang and the animals around. */
 export class World {
   private stage = document.createElement('div');
   private actors: Actor[] = [];
-  private floors: { el: HTMLDivElement; tile: Tile }[] = [];
+  private floor: HTMLDivElement;
   private tags = new Map<string, HTMLButtonElement>();
   private pets: Pet[] = [];
   private roamer = 0;
-  private run = 0;
+  /** It has been taken off the page. */
+  private gone = false;
 
   private me = document.createElement('div');
   private body = document.createElement('div');
   private hello = document.createElement('p');
   private zhi: Walker = { pos: [...PLACE.start], path: [], stepped: 0, flip: false };
   private view: View = 'front';
-  private figures = new Map<string, Picture>();
+  private figures = new Map<string, Shown>();
   private shown = '';
 
   private cam = { x: 0, y: 0, u: BASE };
@@ -107,14 +110,8 @@ export class World {
     this.stage.className = 'stage';
     host.append(this.stage);
 
-    PLACE.tiles.forEach((tile, i) => {
-      const el = this.layer(1 + i);
-      this.floors.push({ el, tile });
-      tile.sprites.forEach((sprite, k) => {
-        const el = this.layer(10);
-        this.actors.push({ el, sprite, pictures: [], z: 10, seed: i * 50 + k + 1 });
-      });
-    });
+    this.floor = this.layer(1);
+    for (const sprite of PLACE.tiles[0].sprites) this.actors.push({ el: this.layer(10), sprite, pictures: [], z: 10 });
 
     this.me.className = 'me';
     this.body.className = 'me-body';
@@ -176,16 +173,17 @@ export class World {
   }
 
   destroy() {
-    this.run++;
+    this.gone = true;
     cancelAnimationFrame(this.raf);
     clearTimeout(this.roamer);
     this.off.abort();
     this.watcher.disconnect();
     this.actors.forEach((a) => clearInterval(a.timer));
+    this.pets.forEach((pet) => clearTimeout(pet.happy));
     this.stage.remove();
   }
 
-  // ─── Painting ─────────────────────────────────────────────────────────────
+  // ─── Pictures ─────────────────────────────────────────────────────────────
   private layer(z: number) {
     const el = document.createElement('div');
     el.className = 'sprite';
@@ -194,79 +192,85 @@ export class World {
     return el;
   }
 
-  private mount(el: HTMLElement, picture: Picture) {
-    const { canvas, x, y, w, h } = picture;
-    canvas.style.cssText = `left:${x * BASE}px;top:${y * BASE}px;width:${w * BASE}px;height:${h * BASE}px`;
-    el.append(canvas);
+  private mount(el: HTMLElement, { img, at: { x, y, w, h } }: Shown) {
+    img.style.cssText = `left:${x * BASE}px;top:${y * BASE}px;width:${w * BASE}px;height:${h * BASE}px`;
+    el.append(img);
   }
 
-  private paintActor(actor: Actor) {
-    const { sprite, pet } = actor;
-    clearInterval(actor.timer);
-    const n = this.options.still ? 1 : (sprite.frames ?? 1);
-    // Animals have two more pictures, for walking
-    const total = pet && n > 1 ? n + 2 : n;
-    actor.pictures = Array.from({ length: total }, (_, frame) => paint(sprite.draw, actor.seed, frame, sprite.detail));
-    const el = pet?.body ?? actor.el;
-    el.replaceChildren();
-    actor.pictures.forEach((p) => this.mount(el, p));
-    this.flipTo(actor, 0);
-    if (n > 1) {
-      let i = 0;
-      actor.timer = window.setInterval(() => {
-        i = (i + 1) % n;
-        if (!pet?.path.length) this.flipTo(actor, i);
-      }, sprite.every);
-    }
-  }
   private flipTo(actor: Actor, frame: number) {
-    actor.pictures.forEach((p, i) => (p.canvas.hidden = i !== frame));
+    actor.pictures.forEach((p, i) => (p.img.hidden = i !== frame));
   }
 
-  /** Drops something into place. */
-  private land(el: HTMLElement) {
-    el.classList.remove('land');
-    void el.offsetWidth;
+  /** Puts something in its place, with a little drop. */
+  private land(el: HTMLElement, pictures: Shown[]) {
+    pictures.forEach((p) => this.mount(el, p));
     el.classList.add('land');
   }
 
-  /** Draws everything piece by piece, so the page stays live while it lands. */
-  async paint() {
-    const run = ++this.run;
-    await document.fonts.load('700 20px "Barlow Condensed"').catch(() => {});
-    await document.fonts.load('700 20px "Noto Serif SC"', '福州').catch(() => {});
-    for (const { el, tile } of this.floors) {
-      await nextFrame();
-      if (run !== this.run) return;
-      this.mount(el, paint(tile.floor, 3));
-      this.land(el);
-      if (tile === tileAt(...this.zhi.pos)) this.showMe();
-      let busy = performance.now();
-      for (const actor of this.actors) {
-        if (!tile.sprites.includes(actor.sprite)) continue;
-        if (performance.now() - busy > 12) {
-          await nextFrame();
-          if (run !== this.run) return;
-          busy = performance.now();
-        }
-        this.paintActor(actor);
-        this.land(actor.pet?.body ?? actor.el);
-      }
+  private landActor(actor: Actor) {
+    const { sprite, pet } = actor;
+    this.flipTo(actor, 0);
+    this.land(pet?.body ?? actor.el, actor.pictures);
+    const n = this.options.still ? 1 : (sprite.frames ?? 1);
+    if (n === 1) return;
+    let i = 0;
+    actor.timer = window.setInterval(() => {
+      i = (i + 1) % n;
+      // Another picture would start the hop over
+      if (!pet?.path.length && !pet?.happy) this.flipTo(actor, i);
+    }, sprite.every);
+  }
+
+  /**
+   * The floor first, then everything on it as it arrives: back to front, if the connection keeps up. Whatever else
+   * there is to fetch waits until the room is there.
+   */
+  async load() {
+    const { still } = this.options;
+    const [tile] = PLACE.tiles;
+    const floor = new Shown(`room-${tile.floor}`);
+    floor.img.fetchPriority = 'high';
+    const laid = floor.load();
+    for (const { sprite, pet, pictures } of this.actors) {
+      // Animals have two more pictures, for walking
+      const n = still ? 1 : (sprite.frames ?? 1) + (pet ? 2 : 0);
+      for (let i = 0; i < n; i++) pictures.push(new Shown(`room-${sprite.name}${i ? `-${i}` : ''}`));
     }
-    if (run !== this.run) return;
+    let under: Promise<unknown> = laid;
+    const landed = this.actors.map(async (actor, i) => {
+      const loaded = Promise.all(actor.pictures.map((p) => p.load()));
+      const turn = laid.then(() => pause(still ? 0 : 40 * (i + 1)));
+      // Something on the furniture waits for the furniture
+      const base = actor.sprite.onTop ? under : turn;
+      const here = Promise.all([loaded, turn, base]).then(() => this.gone || this.landActor(actor));
+      if (!actor.sprite.onTop) under = here;
+      return here;
+    });
+    await laid;
+    if (this.gone) return;
+    this.land(this.floor, [floor]);
+    this.showMe();
+    await Promise.all(landed);
+    if (this.gone) return;
     this.stage.classList.add('ready');
-    this.paintScenery();
+    for (const view of ['front', 'back'] as View[]) for (const pose of [0, 1, 2] as Pose[]) void this.figure(view, pose).load();
+    await this.loadScenery();
   }
 
   /** The hills and clouds around the scene, behind it or in front of its lower edge. */
-  private paintScenery() {
-    PLACE.scenery.forEach((piece, i) => {
-      const el = this.layer(piece.front ? 9 : 0);
-      el.classList.add('scenery', piece.still ? 'still' : 'drift');
-      if (piece.fades) el.classList.add('fades');
-      el.style.animationDelay = `${-i * 2.7}s`;
-      this.mount(el, paint(piece.draw, 70 + i));
-    });
+  private loadScenery() {
+    return Promise.all(
+      PLACE.scenery.map(async (piece, i) => {
+        const picture = new Shown(`room-${piece.name}`);
+        await picture.load();
+        if (this.gone) return;
+        const el = this.layer(piece.front ? 9 : 0);
+        el.classList.add('scenery', piece.still ? 'still' : 'drift');
+        if (piece.fades) el.classList.add('fades');
+        el.style.animationDelay = `${-i * 2.7}s`;
+        this.mount(el, picture);
+      }),
+    );
   }
 
   // ─── What's in front of what ──────────────────────────────────────────────
@@ -312,7 +316,7 @@ export class World {
     nodes.forEach(visit);
   }
 
-  // ─── Zhihang ──────────────────────────────────────────────────────────────
+  // ─── Zhi Hang ─────────────────────────────────────────────────────────────
   private showMe() {
     const { pos, path, stepped, flip } = this.zhi;
     const pose = (path.length ? 1 + (Math.floor(stepped / 0.42) % 2) : 0) as Pose;
@@ -321,14 +325,18 @@ export class World {
     this.me.style.transform = `translate(${x * BASE}px, ${y * BASE}px)`;
     this.body.style.transform = flip ? 'scaleX(-1)' : '';
     if (key === this.shown) return;
+    const next = this.figure(this.view, pose);
+    // Until it's here, the last one will do
+    if (!next.img.naturalWidth) return void next.load().then(() => next.img.naturalWidth && this.showMe());
     this.shown = key;
-    let picture = this.figures.get(key);
-    if (!picture) {
-      picture = paint((pen) => person(pen, 0, 0, 0, LOOKS.now, this.view, pose), 9 + pose);
-      this.figures.set(key, picture);
-    }
-    this.body.replaceChildren();
-    this.mount(this.body, picture);
+    if (!next.img.parentNode) this.mount(this.body, next);
+    this.figures.forEach((p) => (p.img.hidden = p !== next));
+  }
+  private figure(view: View, pose: Pose) {
+    const name = `me-${view}-${pose}`;
+    const figure = this.figures.get(name) ?? new Shown(name);
+    this.figures.set(name, figure);
+    return figure;
   }
 
   walkTo(to: P2) {
@@ -360,7 +368,7 @@ export class World {
   private roam() {
     this.roamer = window.setTimeout(() => {
       const covered = !!this.zone && COVERS.includes(this.zone);
-      const idle = this.pets.filter((pet) => !pet.path.length && pet.actor.pictures.length && this.lit !== pet.name);
+      const idle = this.pets.filter((pet) => !pet.path.length && !pet.happy && pet.actor.pictures.length && this.lit !== pet.name);
       const pet = idle[Math.floor(Math.random() * idle.length)];
       if (pet && !covered && !document.hidden) this.wander(pet);
       this.roam();
@@ -499,7 +507,7 @@ export class World {
     this.wake();
   }
 
-  /** A hop and a heart. */
+  /** A few hops and a heart. */
   private petIt(pet: Pet) {
     const { tag, body, actor } = pet;
     pet.path = [];
@@ -509,12 +517,20 @@ export class World {
     body.classList.remove('hop');
     void body.offsetWidth;
     body.classList.add('hop');
+    clearTimeout(pet.happy);
+    pet.happy = window.setTimeout(() => {
+      pet.happy = undefined;
+      body.classList.remove('hop');
+    }, HAPPY);
     const [x, y] = project(...pet.pos);
     const love = this.layer(899);
     love.classList.add('love');
-    this.move(love, [x + (pet.flip ? 0.3 : -0.3), y + actor.pictures[0].y]);
-    this.mount(love, paint(heart, 7, 0, 2));
-    window.setTimeout(() => love.remove(), 1300);
+    this.move(love, [x + (pet.flip ? 0.3 : -0.3), y + actor.pictures[0].at.y]);
+    const heart = new Shown('heart');
+    void heart.load().then(() => {
+      this.mount(love, heart);
+      window.setTimeout(() => love.remove(), 1300);
+    });
   }
 
   /** Keeps a tag reached with the keyboard on screen. */
@@ -565,7 +581,7 @@ export class World {
         const [ox, oy] = project(...actor.pet.pos);
         at = [actor.pet.flip ? ox - x : x - ox, y - oy];
       }
-      if ((!best || actor.z >= best.z) && actor.pictures.some((p) => !p.canvas.hidden && p.hit(...at))) best = actor;
+      if ((!best || actor.z >= best.z) && actor.pictures.some((p) => !p.img.hidden && p.hit(...at))) best = actor;
     }
     return mine && (!best || myZ > best.z) ? 'me' : best;
   }

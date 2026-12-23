@@ -87,22 +87,22 @@ a:hover {
   pointer-events: none;
 }
 
-.sprite canvas,
-.me canvas {
+.sprite img,
+.me img {
   position: absolute;
   max-width: none;
 }
 
-.sprite canvas {
+.sprite img {
   transition: translate 0.18s ease-out;
 }
 
-.sprite.lift canvas {
+.sprite.lift img {
   translate: 0 -5px;
 }
 
 .land {
-  animation: land 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  animation: land 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 
 @keyframes land {
@@ -123,7 +123,7 @@ a:hover {
   }
 }
 
-.fades canvas {
+.fades img {
   -webkit-mask-image: linear-gradient(#000 20%, transparent 92%);
   mask-image: linear-gradient(#000 20%, transparent 92%);
 }
@@ -207,7 +207,7 @@ a:hover {
   transform: scale(var(--unscale)) translate(-50%, 0.45rem);
 }
 
-/* What Zhihang says when you arrive */
+/* What Zhi Hang says when you arrive */
 .hello {
   position: absolute;
   left: 0;
@@ -239,8 +239,8 @@ a:hover {
   translate: -50% -1px;
 }
 
-.hop canvas {
-  animation: hop 0.5s ease-out;
+.hop img {
+  animation: hop 0.5s ease-out 6;
 }
 
 @keyframes hop {
@@ -296,6 +296,16 @@ a:hover {
   letter-spacing: -0.005em;
 }
 
+/* Zhi Hang's name in Chinese, beside the English one */
+:is(h1, h2) > [lang='zh-Hans'] {
+  margin-left: 0.15em;
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  font-size: 0.56em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
 .masthead p {
   margin: 0.3rem 0 0.35rem;
 }
@@ -308,7 +318,6 @@ a:hover {
   font-weight: 500;
 }
 
-.zoom,
 /* A way out for the keyboard. Everyone else clicks around the thing they're looking at. */
 .step-back {
   position: absolute;
@@ -383,8 +392,10 @@ a:hover {
   right: 1.5rem;
   bottom: 1.1rem;
   display: flex;
+  height: 2.75rem;
+  border-radius: 0.4rem;
   background: var(--white);
-  color: var(--ink);
+  font: 700 1.25rem/1 var(--sign);
 }
 
 .zoom button {
@@ -634,7 +645,7 @@ a:hover {
   position: relative;
 }
 
-.drawing canvas {
+.drawing img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -711,11 +722,11 @@ a:hover {
   width: calc(var(--w) * var(--u));
 }
 
-.kept canvas {
+.kept img {
   transition: translate 0.18s ease-out;
 }
 
-a.kept:is(:hover, :focus-visible) canvas {
+a.kept:is(:hover, :focus-visible) img {
   translate: 0 -5px;
 }
 
@@ -834,12 +845,18 @@ a.kept:is(:hover, :focus-visible) .kept-name {
   }
 }
 
+/* A layer of its own, as big as it's painted. As part of the map, browsers blur it until the map stops. */
+[data-moving] > .atlas-near {
+  will-change: transform;
+}
+
 /* From one country to another, while the map moves fastest. The one below shows right up to its edges. */
 .near-under {
   mask: none;
 }
 
-.atlas-open .near-under ~ .atlas-near:not(.near-under) {
+.atlas-open .near-under ~ .atlas-near:not(.near-under),
+.atlas-open .atlas-near.near-leaving {
   transition: opacity 0.4s 0.1s;
 }
 
@@ -921,7 +938,6 @@ a.kept:is(:hover, :focus-visible) .kept-name {
   margin: 0;
   font-size: 1.5rem;
 }
-
 
 /* The names and pins on the country you're looking at. This lies exactly over the whole world map.
    --p is a unit of the pin's drawing. */
@@ -1163,7 +1179,7 @@ a.city:focus-visible span:not(.drawing) {
 }
 
 /* ─── The computer ──────────────────────────────────────────────────────── */
-/* Zhihang's desk, with the computer taking up most of the view. --u is one unit of the drawings in
+/* Zhi Hang's desk, with the computer taking up most of the view. --u is one unit of the drawings in
    closeup.ts, and --line is the back edge of the desk, behind the foot of the monitor. */
 .desk {
   --mw: 78vw;
@@ -1202,9 +1218,19 @@ a.city:focus-visible span:not(.drawing) {
   height: var(--mh);
 }
 
-.case .drawing {
+/* One drawing, 13 units across and 100 pixels to a unit. It hangs over by 0.2, and only what's inside its rounded
+   edges stretches. */
+.case {
+  container-type: inline-size;
+}
+
+.case::before {
+  --unit: calc(100cqw / 13);
+  content: '';
   position: absolute;
-  inset: 0;
+  inset: calc(var(--unit) * -0.2);
+  border: calc(var(--unit) * 0.8) solid transparent;
+  border-image: url('../assets/painted/desk-case.webp') 80 fill;
 }
 
 .thing {
@@ -1220,11 +1246,11 @@ a.city:focus-visible span:not(.drawing) {
   right: calc(var(--gap) - (var(--x) + var(--w) / 2) * var(--u));
 }
 
-.thing canvas {
+.thing img {
   transition: translate 0.18s ease-out;
 }
 
-.thing:hover canvas {
+.thing:hover img {
   translate: 0 -4px;
 }
 
@@ -1835,7 +1861,6 @@ a.city:focus-visible span:not(.drawing) {
   .cities {
     --p: 4.3rem;
   }
-
 
   .city-pinned span:not(.drawing) {
     padding: 0.2rem 0.3rem;

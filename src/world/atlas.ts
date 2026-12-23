@@ -12,7 +12,7 @@ export type CountryId = 'china' | 'denmark' | 'japan' | 'sweden' | 'usa';
 export const SEA = '#cde4ea';
 const LAND = '#ecdfc0';
 const EDGE = '#6e5a44';
-/** Countries Zhihang has visited, and home. */
+/** Countries Zhi Hang has visited, and home. */
 export const VISITED = '#d9583f';
 export const HOME = '#eeb04a';
 

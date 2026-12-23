@@ -1,5 +1,5 @@
-import { capsule, oval, smooth, type P2 } from './paint';
-import { project, type Pen } from './pen';
+import { capsule, oval, project, smooth, type P2 } from './paint';
+import type { Pen } from './pen';
 
 export interface Look {
   top: string;
@@ -16,7 +16,7 @@ export interface Look {
 const SKIN = '#f3c9a2';
 const HAIR = '#1d1a22';
 
-/** Zhihang now, and as a kid. */
+/** Zhi Hang now, and as a kid. */
 export const LOOKS = {
   now: { top: '#4470b8', collar: '#dfe6ee', pants: '#5d6272', shoes: '#f1ece2', size: 1, head: 1, hair: 'swept' },
   kid: { top: '#e2a62e', pants: '#3f6a9a', shoes: '#d8402f', size: 0.72, head: 1.22, hair: 'bowl' },

@@ -1,4 +1,4 @@
-// What's on Zhihang's piano. Add to these lists; the newest goes first.
+// What's on Zhi Hang's piano. Add to these lists; the newest goes first.
 
 export interface Song {
   title: string;

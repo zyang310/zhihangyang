@@ -1,14 +1,14 @@
 import type { P2, P3 } from './paint';
-import type { Draw, Pen } from './pen';
-import type { Piece } from './scenery';
+import type { Pen } from './pen';
 
 export type Rect = [x0: number, y0: number, x1: number, y1: number];
 
 export interface Sprite {
-  draw: Draw;
+  /** What it looks like is in drawings.ts, under this name. */
+  name: string;
   /** Its footprint, for what's in front of what and where you can't walk. */
   at: Rect;
-  /** Where clicking it goes, like 'shelf' or 'desk/hack110'. */
+  /** Where clicking it goes, like 'shelf' or 'desk/bittle'. */
   opens?: string;
   /** Drawn just in front of the sprites before it, wherever those go. */
   onTop?: boolean;
@@ -18,17 +18,26 @@ export interface Sprite {
   frames?: number;
   every?: number;
   noShadow?: boolean;
-  /** Twice the pixels, for small things that get looked at up close. */
-  detail?: 1 | 2;
   /** An animal's name. Click to pet it. It's drawn at 0,0 and wanders off from the middle of `at`. */
   pet?: string;
   /** How fast it walks, in units a second. */
   pace?: number;
 }
 
+/** Something painted around the scene. */
+export interface Piece {
+  name: string;
+  /** Over the floor's lower edges, instead of behind everything. */
+  front?: boolean;
+  still?: boolean;
+  /** Fades into the page towards its foot. */
+  fades?: boolean;
+}
+
 export interface Tile {
+  /** The name of its drawing. */
+  floor: string;
   at: Rect;
-  floor: Draw;
   sprites: Sprite[];
 }
 
@@ -43,7 +52,7 @@ export function slab(pen: Pen, at: Rect, top: string, side: string) {
 }
 
 /** Shadows fall to the right, across the floor they're on. */
-function shadows(pen: Pen, at: Rect, sprites: Sprite[], color: string) {
+export function shadows(pen: Pen, { at, sprites }: Tile, color: string) {
   const [X0, Y0, X1, Y1] = inset(at);
   for (const s of sprites) {
     if (s.back || s.onTop || s.noShadow) continue;
@@ -56,14 +65,8 @@ function shadows(pen: Pen, at: Rect, sprites: Sprite[], color: string) {
   }
 }
 
-export const tile = (at: Rect, sprites: Sprite[], floor: (pen: Pen, shade: (color: string) => void) => void): Tile => ({
-  at,
-  sprites,
-  floor: (pen) => floor(pen, (color) => shadows(pen, at, sprites, color)),
-});
-
 export interface Spot {
-  /** Where Zhihang stands to look at it. */
+  /** Where Zhi Hang stands to look at it. */
   stand: P2;
   /** Where its name shows for the keyboard. */
   tag: P3;

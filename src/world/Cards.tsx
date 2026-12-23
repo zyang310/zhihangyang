@@ -27,7 +27,9 @@ type Props = Omit<CardProps, 'label' | 'children'>;
 export function AboutCard(props: Props) {
   return (
     <Card label={`About ${PROFILE.name}`} {...props}>
-      <h2>{PROFILE.name}</h2>
+      <h2>
+        {PROFILE.name} <span lang="zh-Hans">{PROFILE.chineseName}</span>
+      </h2>
       <Words text={ABOUT} />
       <p className="links">
         {PROFILE.links.map((link) => (

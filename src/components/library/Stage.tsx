@@ -18,7 +18,7 @@ const CLIP_RATE = 1.25;
 const CLIP_TIMEOUT_MS = 4000;
 /** Everything drawn over the photo: hidden while the clip plays over it. */
 const OVER_PLATE = '.lib-shelf, .lib-label, .lib-hotspot';
-const FIRST_NAME = PROFILE.name.split(' ')[0];
+const FIRST_NAME = PROFILE.firstName;
 
 interface StageProps {
   books: Book[];

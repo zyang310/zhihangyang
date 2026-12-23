@@ -1,5 +1,7 @@
 export const PROFILE = {
-  name: 'Zhihang Yang',
+  name: 'Zhi Hang Yang',
+  firstName: 'Zhi Hang',
+  chineseName: '杨治航',
   tagline: 'Computer Science @ UNC Chapel Hill',
   // TODO(zhi): what you're looking for, e.g. the role and season. Shown on the nameplate once filled in.
   seeking: '',

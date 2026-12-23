@@ -1,4 +1,4 @@
-// The books on Zhihang's shelf. The bookcase in the room and the one up close both read this list.
+// The books on Zhi Hang's shelf. The bookcase in the room and the one up close both read this list.
 
 export interface Shelved {
   /** Written down the spine when you're up close. */
@@ -19,7 +19,7 @@ const set = (count: number, thick: number, tall: number, ...colors: string[]): S
 /** From the top shelf down. `from` is how far along the shelf the first book stands. */
 export const SHELVES: { from: number; books: Shelved[] }[] = [
   { from: 0.06, books: [...set(6, 0.2, 0.9, '#4a6a9a', '#54759f'), ...set(5, 0.19, 0.82, '#8fb4cc', '#a2c3d6')] },
-  // The book Zhihang is reading stands at the start of this one
+  // The book Zhi Hang is reading stands at the start of this one
   { from: 1.05, books: [...set(5, 0.2, 0.88, '#c4604c', '#cd7059'), ...set(4, 0.18, 0.8, '#f0c878')] },
   { from: 1.7, books: set(8, 0.19, 0.86, '#8d7aa3', '#a08fb4') },
   // and the Old Well at the start of this one
