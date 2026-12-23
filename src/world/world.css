@@ -341,12 +341,15 @@ a:hover {
 .world[data-near]:not(.can-open, .looking, .dragging),
 .atlas,
 .shelf,
+.piano,
 .desk {
   cursor: zoom-out;
 }
 
 .world.looking:not(.can-open, .dragging),
 .shelf-case,
+.piano-body,
+.piano-books,
 .kept,
 .case,
 .screen,
@@ -354,7 +357,8 @@ a:hover {
   cursor: auto;
 }
 
-.shelf-open .shelf-case {
+.shelf-open .shelf-case,
+.piano-open :is(.piano-body, .piano-books) {
   cursor: inherit;
 }
 
@@ -432,6 +436,7 @@ a:hover {
 .atlas:focus,
 .desk:focus,
 .shelf:focus,
+.piano:focus,
 .window:focus {
   outline: none;
 }
@@ -750,10 +755,197 @@ a.kept:is(:hover, :focus-visible) .kept-name {
   opacity: 1;
 }
 
+/* ─── The piano ─────────────────────────────────────────────────────────── */
+/* --u is one unit of the drawings in piano.ts. The keys, the music and what's on top fit the window, and the pedals
+   show if there's room. The white keys stay wide enough for a finger, so on a phone the piano slides sideways. */
+.piano {
+  --wide: 100vw;
+  --least: 4rem;
+  --u: max(min(calc(100dvh / 10.8), calc(var(--wide) / 14.9)), var(--least));
+  overflow: auto;
+  background: #dbe8d3;
+}
+
+.piano-room {
+  position: relative;
+  width: max(100%, calc(var(--u) * 14.9));
+  height: max(100dvh, calc(var(--u) * 10.8));
+  overflow: hidden;
+}
+
+.piano-wall {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: max(100%, calc(100dvh * 18 / 11), calc(var(--u) * 10.8 * 18 / 11));
+}
+
+/* Everything hangs from the left end of the piano's lid */
+.piano-scene {
+  position: absolute;
+  left: calc(50% - var(--u) * 7.1);
+  top: max(calc(var(--u) * 2.65), calc((100dvh - var(--u) * 9.9) / 2));
+  transition: translate 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Room for the music card beside it */
+@media (min-width: 721px) {
+  .piano {
+    --least: 3.4rem;
+  }
+
+  .piano-open {
+    --wide: calc(100vw - 28rem);
+  }
+
+  .piano-open .piano-scene {
+    translate: -13.5rem 0;
+  }
+}
+
+.piano-scene > * {
+  position: absolute;
+}
+
+.piano-floor {
+  left: calc(var(--u) * -8.9);
+  top: calc(var(--u) * 11.35);
+  width: calc(var(--u) * 32);
+}
+
+.piano-body {
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 14.2);
+}
+
+/* The picture reaches up around the flowers, and the wall there is still the wall */
+.piano-body img {
+  pointer-events: none;
+}
+
+.piano-page,
+.piano-keys {
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+}
+
+.piano-page {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.piano-title {
+  position: absolute;
+  inset: 5% 8% auto;
+  height: 33%;
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  text-align: center;
+  text-wrap: balance;
+  font: 700 calc(var(--w) * var(--u) * 0.135) / 1.05 var(--sign);
+}
+
+/* It's written in the drawing */
+.piano-title.told {
+  clip-path: inset(50%);
+}
+
+/* The books on top. --v is a unit of the row, which is smaller when there are a lot of them. */
+.piano-books {
+  --v: calc(var(--u) * var(--size));
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.piano-books :is(li, .piano-book-edges, p) {
+  position: absolute;
+  left: calc(var(--x) * var(--v));
+  top: calc(var(--y) * var(--v));
+}
+
+.piano-books .drawing {
+  width: var(--v);
+}
+
+.piano-book > div {
+  pointer-events: none;
+  transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Out towards you, and up a little */
+.piano-book:hover > div {
+  translate: calc(var(--v) * 0.2) calc(var(--v) * -0.13);
+}
+
+.piano-book-edges {
+  width: calc(var(--w) * var(--v));
+  height: calc(var(--h) * var(--v));
+}
+
+/* The spine, read from the top down, with Chinese characters upright. It's slanted like the row in inRow (piano.ts). */
+.piano-book p {
+  box-sizing: border-box;
+  width: calc(var(--w) * var(--v));
+  height: calc(var(--h) * var(--v));
+  margin: 0;
+  padding: calc(var(--v) * 0.17) 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  transform-origin: 0 0;
+  transform: matrix(0.87, -0.1, 0, 1, 0, 0);
+  writing-mode: vertical-rl;
+  font: 600 calc(var(--v) * 0.135) / 1.15 var(--sign);
+}
+
+.piano-book b {
+  font-size: calc(var(--text) * var(--v));
+  font-weight: 700;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.piano-book [lang='zh-Hans'] {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.piano-keys {
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Each one is a piece of the picture with every key down */
+.piano-key {
+  position: absolute;
+  top: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.piano-key.down {
+  opacity: 1;
+}
+
 /* ─── The map ───────────────────────────────────────────────────────────── */
 .atlas,
 .desk,
-.shelf {
+.shelf,
+.piano {
   position: fixed;
   z-index: 5;
   inset: 0;
@@ -761,7 +953,8 @@ a.kept:is(:hover, :focus-visible) .kept-name {
 }
 
 .desk,
-.shelf {
+.shelf,
+.piano {
   animation-name: appear;
 }
 

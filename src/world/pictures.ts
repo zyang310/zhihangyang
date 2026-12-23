@@ -29,7 +29,7 @@ export const lineUp = (at: Omit<Picture, 'src'>, box: Box) => ({
 });
 
 /** Pictures that aren't in the room, for fetching ahead of time. */
-export const ELSEWHERE = Object.keys(places).filter((name) => /^(screen|icon|desk|wall|map|pin|shelf)/.test(name));
+export const ELSEWHERE = Object.keys(places).filter((name) => /^(screen|icon|desk|wall|map|pin|shelf|piano)/.test(name));
 
 /** How finely clicks are told apart, in spots per unit. */
 const FINE = 20;

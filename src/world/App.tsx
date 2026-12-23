@@ -11,6 +11,7 @@ const fetchers = {
   Desktop: () => import('./Desktop').then((m) => m.Desktop),
   MapView: () => import('./MapView').then((m) => m.MapView),
   ShelfView: () => import('./ShelfView').then((m) => m.ShelfView),
+  PianoView: () => import('./PianoView').then((m) => m.PianoView),
 };
 /** If it's gone, the site has been updated since this page was opened. */
 const later = <P,>(get: () => Promise<ComponentType<P>>) =>
@@ -22,6 +23,7 @@ const later = <P,>(get: () => Promise<ComponentType<P>>) =>
 const Desktop = later(fetchers.Desktop);
 const MapView = later(fetchers.MapView);
 const ShelfView = later(fetchers.ShelfView);
+const PianoView = later(fetchers.PianoView);
 
 /** Gets the other views and their pictures, one after another so they're never in the way. */
 async function fetchTheRest(stopped: () => boolean) {
@@ -41,7 +43,7 @@ const HINTS: Partial<Record<Zone, string>> = {
   map: `${CLICK} the sea to zoom out`,
   desk: `${CLICK} the desk to step back`,
   shelf: `${CLICK} the wall to step back`,
-  piano: `${CLICK} the room to step back`,
+  piano: `${CLICK} the wall to step back`,
 };
 const KNOWS = 'knows-the-way-back';
 const memory = {
@@ -183,13 +185,14 @@ export function App() {
 
       <Suspense>
         {zone === 'shelf' && <ShelfView open={!!sub} onBack={stepOut} />}
+        {zone === 'piano' && <PianoView open={!!sub} onBack={stepOut} />}
         {zone === 'map' && <MapView country={sub} city={city} onGo={go} onBack={stepOut} />}
         {zone === 'desk' && <Desktop front={sub} onGo={go} onBack={stepOut} />}
       </Suspense>
       {zone === 'about' && <AboutCard panel={card} onClose={() => go(null)} />}
-      {zone === 'piano' && <PianoCard panel={card} onClose={back} />}
       {zone === 'shelf' && sub && <BookCard panel={card} onClose={back} />}
-      {zone && !knows && !city && !(zone === 'shelf' && sub) && HINTS[zone] && (
+      {zone === 'piano' && sub && <PianoCard panel={card} onClose={back} />}
+      {zone && !knows && !city && !((zone === 'shelf' || zone === 'piano') && sub) && HINTS[zone] && (
         <p key={zone === 'map' ? sub : zone} className="hint" aria-hidden="true">
           {HINTS[zone]}
         </p>

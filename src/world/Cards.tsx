@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { PROFILE } from '../data/profile';
 import { ABOUT, PIANO_NOTE, READING } from './content';
-import { LISTENING, SHEETS, type Sheet, type Song } from './music';
+import { LEARNED, LISTENING, SHEETS, langOf, type Song } from './music';
 import { Words } from './Words';
 
 interface CardProps {
@@ -54,24 +54,22 @@ export function BookCard(props: Props) {
   );
 }
 
-// Until the lists in music.ts are filled in, these show how they'll look. Never on the live site.
+// Until the songs in music.ts are filled in, these show how they'll look. Never on the live site.
 const SAMPLE = import.meta.env.DEV;
 const SAMPLE_SONGS: Song[] = [{ title: 'Your first song', artist: 'Artist' }, { title: 'Your second song', artist: 'Artist' }];
-const SAMPLE_SHEETS: Sheet[] = [{ title: 'The piece you’re learning', composer: 'Composer', note: 'How it’s going' }];
 
 const Title = ({ title, link }: { title: string; link?: string }) => (link ? <a href={link}>{title}</a> : <>{title}</>);
 
 export function PianoCard(props: Props) {
   const songs = LISTENING.length || !SAMPLE ? LISTENING : SAMPLE_SONGS;
-  const sheets = SHEETS.length || !SAMPLE ? SHEETS : SAMPLE_SHEETS;
   return (
     <Card label="Music" {...props}>
       <h2>Music</h2>
       <Words text={PIANO_NOTE} />
-      {sheets.length > 0 && (
+      {SHEETS.length > 0 && (
         <section>
           <h3>On the music stand</h3>
-          {sheets.map((sheet) => (
+          {SHEETS.map((sheet) => (
             <article key={sheet.title} className="sheet">
               <h4>
                 <Title {...sheet} />
@@ -84,6 +82,21 @@ export function PianoCard(props: Props) {
               <div className="staff" aria-hidden="true" />
             </article>
           ))}
+        </section>
+      )}
+      {LEARNED.length > 0 && (
+        <section>
+          <h3>Learned before</h3>
+          <ul className="songs">
+            {LEARNED.map((sheet) => (
+              <li key={sheet.title}>
+                <b lang={langOf(sheet.title)}>
+                  <Title {...sheet} />
+                </b>
+                <span lang={langOf(sheet.composer)}>{sheet.composer}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {songs.length > 0 && (
@@ -101,7 +114,7 @@ export function PianoCard(props: Props) {
           </ul>
         </section>
       )}
-      {SAMPLE && !(LISTENING.length && SHEETS.length) && <p className="sample">Sample entries. Visitors won’t see them; the real ones go in src/world/music.ts.</p>}
+      {songs !== LISTENING && <p className="sample">Sample entries. Visitors won’t see them; the real ones go in src/world/music.ts.</p>}
     </Card>
   );
 }

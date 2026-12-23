@@ -106,6 +106,12 @@ export function smooth(pts: P2[], n = 6): P2[] {
   return out;
 }
 
+/** A smooth line through the points, from the first to the last. */
+export function smoothLine(pts: P2[], n = 5): P2[] {
+  const whole = smooth([pts[0], ...pts, pts[pts.length - 1]], n);
+  return whole.slice(n, n * pts.length + 1);
+}
+
 export function oval(cx: number, cy: number, rx: number, ry: number, n = 20): P2[] {
   return Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2;

@@ -34,7 +34,8 @@ export const CITIES: Record<CountryId, City[]> = {
   china: [
     { name: 'Fuzhou', at: [119.3, 26.07], pin: 'right' },
     { name: 'Shanghai', at: [121.47, 31.23], pin: 'right' },
-    { name: 'Beijing', at: [116.4, 39.9], pin: 'left' },
+    { name: 'Beijing', at: [116.4, 39.9], pin: 'right' },
+    { name: 'Taiyuan', at: [112.55, 37.87], pin: 'left' },
     { name: 'Guangzhou', at: [113.26, 23.13], side: 'left' },
     { name: 'Hong Kong', at: [114.17, 22.32] },
     { name: 'Wuhan', at: [114.3, 30.6], side: 'left', minor: true },

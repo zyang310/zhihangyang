@@ -2,7 +2,7 @@ import { BOOKS } from '../data/books';
 import type { Book } from '../data/library';
 import type { CountryId } from './atlas';
 import { CITIES, slug } from './cities';
-import { BRUNNBY, COPENHAGEN, FREDERIKSBORG, HELSINGOR, JONSTORP, KAMAKURA, KULLABERG, KYOTO, LUND, NARA, NEW_YORK, TOKYO, type Photo } from './photos';
+import { BEIJING, BRUNNBY, CHAPEL_HILL, COPENHAGEN, FREDERIKSBORG, FUZHOU, HELSINGOR, JONSTORP, KAMAKURA, KULLABERG, KYOTO, LUND, NARA, NEW_BERN, NEW_YORK, SHANGHAI, TAIYUAN, TOKYO, type Photo } from './photos';
 
 // What's in the room, and where. The words come from src/data/books.ts (shared with the old
 // bookshelf site), so edit them there. The songs and piano sheets are in music.ts.
@@ -90,9 +90,10 @@ export const CITY_NOTES: Record<string, CityNote> = {
   kamakura: { when: 'March 2026', photos: KAMAKURA },
   kyoto: { when: 'March 2026', photos: KYOTO },
   nara: { when: 'March 2026', photos: NARA },
-  fuzhou: { body: about('travel', 'China,') },
-  shanghai: { when: '2024', body: about('travel', 'China, 2024:') },
-  beijing: { when: '2024', body: about('travel', 'China, 2024:') },
+  fuzhou: { body: about('travel', 'China,'), photos: FUZHOU },
+  shanghai: { when: '2024', body: about('travel', 'China, 2024:'), photos: SHANGHAI },
+  beijing: { when: '2024', body: about('travel', 'China, 2024:'), photos: BEIJING },
+  taiyuan: { when: 'Shanxi, July 2024', photos: TAIYUAN },
   copenhagen: { when: 'Summer 2025', body: about('travel', 'Denmark, 2025:'), photos: COPENHAGEN },
   helsingor: { when: 'Summer 2025', photos: HELSINGOR },
   'frederiksborg-castle': { when: 'Summer 2025', photos: FREDERIKSBORG },
@@ -107,8 +108,8 @@ export const CITY_NOTES: Record<string, CityNote> = {
   },
   // TODO(zhi): put together from your "Before College" and "College" pages; change them if you like.
   'new-york': { body: 'I was born here in 2004, in a hospital in Brooklyn.', photos: NEW_YORK },
-  'new-bern': { body: 'My family moved here to open a [[restaurant|Chinese restaurant]]. I started second grade here, and helped out at the restaurant after school.' },
-  'chapel-hill': { when: '2023–Present', body: "I'm [[college|at college]] here, studying computer science at UNC." },
+  'new-bern': { body: 'My family moved here to open a [[restaurant|Chinese restaurant]]. I started second grade here, and helped out at the restaurant after school.', photos: NEW_BERN },
+  'chapel-hill': { when: '2023–Present', body: "I'm [[college|at college]] here, studying computer science at UNC.", photos: CHAPEL_HILL },
 };
 /** The city with this address, if its pin opens. */
 export const cityOf = (country?: string, city?: string) => (city && CITY_NOTES[city] && CITIES[country as CountryId]?.find(({ name, pin }) => pin && slug(name) === city)) || undefined;
@@ -132,7 +133,7 @@ export interface Where {
 }
 
 /** Up close, these cover the whole room. */
-export const COVERS = ['desk', 'map', 'shelf'];
+export const COVERS = ['desk', 'map', 'shelf', 'piano'];
 
 /** The places in the room, in the order the keyboard visits them. */
 export const PLACES: { id: Zone; title: string }[] = [
@@ -142,7 +143,7 @@ export const PLACES: { id: Zone; title: string }[] = [
   { id: 'piano', title: 'Piano' },
 ];
 
-const MOVED: Record<string, string> = { travel: 'map', hobbies: 'piano', 'reading-now': 'shelf/three-body' };
+const MOVED: Record<string, string> = { travel: 'map', hobbies: 'piano/music', 'reading-now': 'shelf/three-body' };
 /** The address of a book from src/data/books.ts, or of a place in the room. */
 export const pathTo = (id: string) => MOVED[id] ?? (items.has(id) ? `desk/${id}` : id);
 
@@ -152,9 +153,10 @@ export function whereIs(hash: string): Where | null {
   if (zone === 'desk') return { zone, sub: sub === 'home' || items.has(sub) ? sub : undefined };
   if (zone === 'map') return { zone, sub: COUNTRY_NOTES.find((c) => c.id === sub)?.id, city: cityOf(sub, city) && city };
   if (zone === 'shelf') return { zone, sub: sub === 'three-body' ? sub : undefined };
-  return zone === 'piano' || zone === 'about' ? { zone } : null;
+  if (zone === 'piano') return { zone, sub: sub === 'music' ? sub : undefined };
+  return zone === 'about' ? { zone } : null;
 }
 
 export const titleOf = ({ zone, sub, city }: Where) =>
   cityOf(sub, city)?.name ||
-  (sub && (items.get(sub)?.title ?? COUNTRY_NOTES.find((c) => c.id === sub)?.name ?? (zone === 'shelf' ? READING.title : undefined))) || PLACES.find((p) => p.id === zone)?.title;
+  (sub && (items.get(sub)?.title ?? COUNTRY_NOTES.find((c) => c.id === sub)?.name ?? (zone === 'shelf' ? READING.title : zone === 'piano' ? 'Music' : undefined))) || PLACES.find((p) => p.id === zone)?.title;

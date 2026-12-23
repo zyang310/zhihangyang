@@ -42,7 +42,8 @@ const PIGMENTS: RGB[] = [
   '#7d7c86', // thin ink
   '#45424c', // ink
 ].map(rgb);
-const mixed = new Map<string, RGB>();
+// Zhi Hang's olive shirt is mixed specially: on the dish, it would pull other colours toward it
+const mixed = new Map<string, RGB>([['#989273', rgb('#989273')]]);
 /** The nearest colour on a painter's dish, with a little of the original left in. */
 function pigment(color: string): RGB {
   let c = mixed.get(color);

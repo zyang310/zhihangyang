@@ -6,6 +6,7 @@ import type { P3 } from './paint';
 import { paint, toBlob, type Draw } from './pen';
 import { LOOKS, person, type Pose, type View } from './person';
 import * as pets from './pets';
+import * as p from './piano';
 import { shadows, slab } from './place';
 import * as r from './room';
 import { LONG, ROUND, cloudAt, hills, sunAt } from './scenery';
@@ -88,7 +89,7 @@ const room: [string, Painting][] = [
   }),
   ...BEDROOM.scenery.map(({ name }, i): [string, Painting] => [`room-${name}`, { draw: SCENERY[name], seed: 70 + i }]),
   ...(['front', 'back'] as View[]).flatMap((view) =>
-    ([0, 1, 2] as Pose[]).map((pose): [string, Painting] => [`me-${view}-${pose}`, { draw: (pen) => person(pen, 0, 0, 0, LOOKS.now, view, pose), seed: 9 + pose }]),
+    ([0, 1, 2] as Pose[]).map((pose): [string, Painting] => [`me-${view}-${pose}`, { draw: (pen) => person(pen, 0, 0, 0, LOOKS.now, view, pose), seed: 9 + pose, detail: 1.5 }]),
   ),
   ['heart', { draw: r.heart, seed: 7, detail: 2 }],
 ];
@@ -111,6 +112,15 @@ export const PAINTINGS: Record<string, Painting> = Object.fromEntries([
   ...named('shelf', { case: s.bookcase, reading: s.reading, well: s.oldWell, takeout: s.takeout, cat: s.luckyCat }, 1.5),
   ['map', { draw: r.bigMap, detail: 1.5 }],
   ...named('pin', { left: (pen) => r.pin(pen, [0, 0], -1, 1), right: (pen) => r.pin(pen, [0, 0], 1, 1) }, 1.2),
+  // Last, because these are fetched in this order and the piano is what people are least likely to open first
+  ['piano-body', { draw: p.pianoBody }],
+  ['piano-keys', { draw: p.pianoKeys, detail: 1.5 }],
+  ['piano-keys-1', { draw: p.pianoKeys, frame: 1, detail: 1.5 }],
+  ['piano-canon', { draw: p.canon }],
+  ['piano-page', { draw: p.page }],
+  ['piano-end', { draw: p.bookEnd }],
+  ['piano-end-1', { draw: p.bookEnd, frame: 1 }],
+  ...p.BOOKS.map((_, i): [string, Painting] => [`piano-book-${i}`, { draw: p.book, frame: i }]),
 ]);
 
 /** Paints one of them. For scripts/paint.mjs, which runs this in a browser. */
