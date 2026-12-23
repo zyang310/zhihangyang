@@ -1,6 +1,7 @@
 import * as o from './objects';
 import { oval, type P2 } from './paint';
 import type { Draw } from './pen';
+import { sasShirt } from './room';
 import { LOOKS, person } from './person';
 import { sesame, strawberry, sunshine } from './pets';
 import { LONG, ROUND, cloudAt, hills } from './scenery';
@@ -11,8 +12,12 @@ const portrait = (look: (typeof LOOKS)[keyof typeof LOOKS]): Draw => (pen) => pe
 
 export const ICONS: Record<string, Draw> = {
   home: portrait(LOOKS.now),
+  mogi: o.mogi,
+  cloverpatch: o.clover,
+  systft: o.hexes,
   'project-hub': o.board,
   bittle: o.phone,
+  sas: sasShirt,
   restaurant: o.takeout(0, 0),
   copenhagen: o.boat,
   'comp311-uta': o.chip,

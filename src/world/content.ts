@@ -30,8 +30,8 @@ const pick = (...ids: string[]): Item[] =>
 
 // ─── The computer ───────────────────────────────────────────────────────────
 export const FOLDERS = [
-  { title: 'Projects', items: pick('project-hub', 'bittle') },
-  { title: 'Experience', items: pick('restaurant', 'copenhagen', 'comp311-uta', 'pearl-hack') },
+  { title: 'Projects', items: pick('mogi', 'cloverpatch', 'systft', 'project-hub', 'bittle') },
+  { title: 'Experience', items: pick('sas', 'restaurant', 'copenhagen', 'comp311-uta', 'pearl-hack') },
   { title: 'My story', items: pick('before-college', 'college') },
 ];
 const items = new Map(FOLDERS.flatMap((folder) => folder.items).map((item) => [item.id, item]));

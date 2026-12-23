@@ -156,7 +156,7 @@ export function App() {
         </h1>
         <p>{PROFILE.tagline}</p>
         <nav aria-label="Links">
-          <a href="#desk">Projects</a>
+          <a href={`${import.meta.env.BASE_URL}Zhi_Hang_Yang_Resume.pdf`}>Resume</a>
           {PROFILE.links.map((link) => (
             <a key={link.label} href={link.href}>
               {link.label}

@@ -1,5 +1,6 @@
 import { PROMPTS, type Book } from './library';
 import threeBodyCover from '../assets/media/cover-three-body.webp';
+import cloverPatch from '../assets/media/clover-patch.webp';
 import cphCityHall from '../assets/media/copenhagen-city-hall.webp';
 import cphHarbor from '../assets/media/copenhagen-harbor.webp';
 import cphRosenborg from '../assets/media/copenhagen-rosenborg.webp';
@@ -138,6 +139,24 @@ This experience also led to the opportunity to be a [[comp311-uta|UTA for this c
     body: `My summer in [[copenhagen|Copenhagen]] taking COMP 311 led to the opportunity to be a UTA for this class.`,
     prompts: PROMPTS.experience,
   },
+  {
+    id: 'sas',
+    shelf: 'experience',
+    title: 'SAS Internship',
+    dates: 'May – August 2026',
+    binding: { texture: 'cloth', color: '#1f4f86', height: 0.92 },
+    facts: [
+      { label: 'Role', value: 'Software Engineering Intern' },
+      { label: 'Where', value: 'SAS Institute · Cary, North Carolina' },
+      { label: 'Stack', value: 'Go · Kubernetes · Liquibase · Pytest' },
+    ],
+    body: `I spent the summer at SAS building backend services in Go for a new platform that helps analysts spot financial crime in large, complex datasets.
+
+My main project was a locking system that keeps people from overwriting each other's changes when they edit the same project. I built the check-out and check-in API, then designed a scheduler that looks through every project every 15 minutes and frees locks that have been left behind.
+
+I took each feature from the database migration through the Go models and REST endpoints to the integration tests.`,
+    prompts: PROMPTS.experience,
+  },
 
   // ─── Projects ────────────────────────────────────────────────────────────
   {
@@ -172,6 +191,67 @@ This was a significant milestone for me as it allowed me to apply my knowledge i
     dates: 'Summer 2025',
     binding: { texture: 'cloth', color: '#8a3a14', height: 0.88 },
     body: `Over the summer, I developed Bittle, an app that streamlines the process of pairing mentors and mentees for clubs.`,
+    prompts: PROMPTS.project,
+  },
+  {
+    id: 'mogi',
+    shelf: 'projects',
+    title: 'Mogi',
+    dates: 'Since June 2026',
+    binding: { texture: 'cloth', color: '#33322c', height: 0.95 },
+    facts: [
+      { label: 'What', value: 'AI mock interviews, on your desktop' },
+      { label: 'Stack', value: 'Go · Wails · React · TypeScript · SQLite' },
+    ],
+    links: [
+      { label: 'trymogi.dev', href: 'https://trymogi.dev/' },
+      { label: 'GitHub', href: 'https://github.com/zyang310/mogi' },
+    ],
+    body: `Mogi is a desktop app that gives you a mock coding interview. The name comes from 模擬, Japanese for "mock".
+
+You code in your own editor while Mogi floats above it, reads the problem and your code from the screen, and talks it through with you like an interviewer would. It asks questions and gives hints instead of handing you the solution. You can type, or hold a key and speak.
+
+There's also a mode for practicing the questions a particular company tends to ask.`,
+    prompts: PROMPTS.project,
+  },
+  {
+    id: 'systft',
+    shelf: 'projects',
+    title: 'SysTFT',
+    dates: 'Fall 2026',
+    binding: { texture: 'cloth', color: '#4b3f7a', height: 0.9 },
+    facts: [
+      { label: 'Course', value: 'COMP 590H · Final project, with a partner' },
+      { label: 'Stack', value: 'Python · MCP' },
+    ],
+    links: [
+      { label: 'Writeup', href: 'https://zyang310.github.io/SysTFT/' },
+      { label: 'Slides', href: 'https://zyang310.github.io/SysTFT/slides.html' },
+      { label: 'GitHub', href: 'https://github.com/zyang310/SysTFT' },
+    ],
+    body: `SysTFT is a pair of AI models that play Teamfight Tactics together in a simulator. A slow reasoning model makes the game plan at a few key rounds, and a fast one follows it, taking every action before the 30-second timer runs out. They only talk through a shared notebook.
+
+Over 25 test games against seven scripted opponents, it finished in 1.65th place on average, at about $0.29 a game. A scripted player with no AI averaged 4.10 out of 8.`,
+    prompts: PROMPTS.project,
+  },
+  {
+    id: 'cloverpatch',
+    shelf: 'projects',
+    title: 'Clover Patch',
+    dates: 'December 2026',
+    binding: { texture: 'cloth', color: '#3f6b35', height: 0.86 },
+    gallery: [{ src: cloverPatch, alt: 'The Clover Patch website: a clover meadow behind Mac windows that spell out the name', wide: 1.6 }],
+    facts: [
+      { label: 'What', value: 'A live wallpaper for macOS' },
+      { label: 'Stack', value: 'Swift · Metal' },
+    ],
+    links: [
+      { label: 'cloverpatch.garden', href: 'https://cloverpatch.garden/' },
+      { label: 'GitHub', href: 'https://github.com/zyang310/cloverpatch' },
+    ],
+    body: `Clover Patch turns your Mac's desktop into a patch of clover. The clovers part and spring back as your cursor moves through them, windows press down the grass underneath, and flowers lose their petals if you shake them.
+
+The light can follow the time of day, with fireflies at night. One four-leaf clover is hiding somewhere near the middle.`,
     prompts: PROMPTS.project,
   },
   {

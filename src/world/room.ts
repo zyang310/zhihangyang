@@ -1,6 +1,6 @@
 import { SEA, SHAPE, drawAtlas } from './atlas';
 import { SHELVES } from './books';
-import { oval, project, smooth, type P2, type P3 } from './paint';
+import { RISE, oval, project, smooth, type P2, type P3 } from './paint';
 import type { Draw, Pen, Plane } from './pen';
 
 // Zhi Hang's bedroom, from their sketch.
@@ -113,6 +113,7 @@ export const bigMap: Draw = (pen) => {
 };
 
 // ─── The bed ────────────────────────────────────────────────────────────────
+const SAS_BLUE = '#0a5fb4';
 export const BED = { x: 0.08, y: 0.12, w: 4.5, d: 2.8 };
 
 export const bed: Draw = (pen) => {
@@ -144,7 +145,38 @@ export const bed: Draw = (pen) => {
   for (const u of [0.55, 1.35, 2.15]) blossom(near, u, 0.25, 0.13, CREAM);
   const end = pen.side(foot, y1, 0.3);
   for (const u of [0.55, 1.45, 2.35]) blossom(end, u, 0.25, 0.13, CREAM);
+  // Dropped diagonally across the quilt. With no turn, its collar would point straight at the pillows.
+  const [k, turn] = [0.68, 0.62];
+  const [c, n] = [Math.cos(turn) * k, Math.sin(turn) * k];
+  shirt(pen, (a, b, up) => [quilt + 1.32 + a * n - b * c, y + d / 2 - a * c - b * n, 0.8 + up * k]);
 };
+
+/**
+ * The T-shirt from Zhi Hang's internship at SAS. `place` says where a point on it goes: how far it is from the middle
+ * to the right, towards the collar, and off whatever the shirt lies on.
+ */
+function shirt(pen: Pen, place: (a: number, b: number, up: number) => P3) {
+  const at = ([a, b]: P2, up = 0.04) => place(a, b, up);
+  const half: P2[] = [[0.24, 0.8], [0.52, 0.72], [1.04, 0.3], [0.78, 0.02], [0.55, 0.2], [0.57, -0.84]];
+  const mirrored = half.map(([a, b]): P2 => [-a, b]).reverse();
+  const neck: P2[] = [[-0.13, 0.66], [0, 0.61], [0.13, 0.66]];
+  const cut = [...half, ...mirrored, ...neck];
+  pen.face(cut.map((p) => at([p[0], p[1] - 0.05], 0)), '#4d7fa6', 0, false);
+  pen.face(cut.map((p) => at(p)), '#fffdf6', 0);
+  // The collar, the sleeve hems and a few creases
+  const collar: P2[] = [[-0.29, 0.77], [-0.16, 0.59], [0, 0.53], [0.16, 0.59], [0.29, 0.77]];
+  pen.line(collar.map((p) => at(p)), 0.03, SAS_BLUE);
+  for (const s of [-1, 1]) {
+    pen.line([at([s * 0.97, 0.36]), at([s * 0.71, 0.08])], 0.03, SAS_BLUE);
+    pen.line([at([s * 0.5, 0.12]), at([s * 0.44, -0.12])], 0.02, '#c9cfd6');
+  }
+  pen.line([at([-0.3, -0.62]), at([-0.12, -0.55])], 0.02, '#c9cfd6');
+  pen.line([at([0.22, -0.66]), at([0.36, -0.52])], 0.02, '#c9cfd6');
+  pen.text(at([0, -0.18]), at([1, -0.18]), at([0, 0.82]), 'SAS', 0.68, SAS_BLUE, '700 1px "Barlow Condensed"', 'center');
+}
+
+/** The same shirt held up to look at. */
+export const sasShirt: Draw = (pen) => shirt(pen, (a, b, up) => [a / 2, -a / 2, (b + up) / RISE]);
 
 // ─── The bookshelf ──────────────────────────────────────────────────────────
 export const SHELF = { x: 0.06, y: 3.55, w: 0.8, d: 3.9, h: 3.5 };

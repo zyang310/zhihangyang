@@ -238,3 +238,59 @@ export function bittle(f: Plane) {
   f.rect(0.17, 0.24, 0.51, 0.18, '#ec6a4a', true, 3);
   f.line([[0.27, 0.33], [0.36, 0.28], [0.56, 0.38]], 0.05, '#f7f3ea');
 }
+
+// ─── Mogi, Clover Patch and SysTFT ───────────────────────────────────────────
+/** Mogi's logo: a brushed ring around an m, with a dot in the gap. */
+export const mogi: Draw = (pen) => {
+  const ink = '#2f2d28';
+  const k = 0.2;
+  const corner = (x: number, y: number, from: number): P2[] => Array.from({ length: 6 }, (_, i) => [x + Math.cos(from + (i / 5) * (Math.PI / 2)) * k, y + Math.sin(from + (i / 5) * (Math.PI / 2)) * k]);
+  const e = 0.85 - k;
+  pen.shape([...corner(-e, -e, Math.PI), ...corner(e, -e, -Math.PI / 2), ...corner(e, e, 0), ...corner(-e, e, Math.PI / 2)], '#f7f0e4', 3);
+  // The ring gets thinner on its way round from the top right
+  const n = 44;
+  const ring = (side: 1 | -1): P2[] =>
+    Array.from({ length: n + 1 }, (_, i) => {
+      const t = i / n;
+      const a = -1.02 - t * (Math.PI * 2 - 0.9);
+      const r = 0.62 + side * (0.075 * (1 - t) + 0.012);
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    });
+  pen.shape([...ring(1), ...ring(-1).reverse()], ink, 3, false);
+  pen.shape(oval(0.53, -0.36, 0.085, 0.085, 14), '#f07a24', 3, false);
+  pen.mark([[-0.29, 0.29], [-0.29, -0.12], [0.29, -0.12], [0.29, 0.29]], 0.11, ink);
+  pen.mark([[0, -0.12], [0, 0.29]], 0.11, ink);
+};
+
+/** A four-leaf clover, for Clover Patch. */
+export const clover: Draw = (pen) => {
+  pen.mark([[0, 0], [0.06, 0.26], [0.16, 0.5], [0.3, 0.71], [0.46, 0.86]], 0.085, '#5c8f3f');
+  for (let i = 0; i < 4; i++) {
+    const a = 0.16 + (i / 4) * Math.PI * 2;
+    // Each leaf is a heart with its point in the middle
+    const turn = (pts: P2[]): P2[] => pts.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
+    pen.shape(turn(smooth([[0, -0.04], [0.3, -0.27], [0.43, -0.55], [0.27, -0.76], [0, -0.66], [-0.27, -0.76], [-0.43, -0.55], [-0.3, -0.27]], 5)), i % 2 ? '#7db35a' : '#6da54e', 3);
+    pen.mark(turn([[-0.25, -0.44], [0, -0.33], [0.25, -0.44]]), 0.045, '#b9d99a');
+    pen.mark(turn([[0, -0.1], [0, -0.56]]), 0.02, '#4f8038');
+  }
+};
+
+/** Hexes from a Teamfight Tactics board, with a star on the middle one. */
+export const hexes: Draw = (pen) => {
+  const r = 0.42;
+  const flat = 0.72;
+  const hex = (x: number, y: number, k = r): P2[] => Array.from({ length: 6 }, (_, i) => [x + Math.sin((i / 6) * Math.PI * 2) * k, y + Math.cos((i / 6) * Math.PI * 2) * k * flat]);
+  const dx = r * Math.sqrt(3) + 0.05;
+  const dy = (r * 1.5 + 0.05) * flat;
+  const tiles: [number, number, string][] = [
+    [-dx / 2, -dy, '#7f6fb5'], [dx / 2, -dy, '#5fa3b8'],
+    [-dx, 0, '#5fa3b8'], [0, 0, '#f0c04e'], [dx, 0, '#7f6fb5'],
+    [-dx / 2, dy, '#7f6fb5'], [dx / 2, dy, '#5fa3b8'],
+  ];
+  for (const [x, y, color] of tiles) {
+    pen.shape(hex(x, y + 0.13), color, 2);
+    pen.shape(hex(x, y), color, 0);
+  }
+  const star = Array.from({ length: 10 }, (_, i): P2 => [Math.sin((i / 10) * Math.PI * 2) * (i % 2 ? 0.11 : 0.26), -Math.cos((i / 10) * Math.PI * 2) * (i % 2 ? 0.11 : 0.26) * 0.85]);
+  pen.shape(star, '#fffdf6', 3);
+};

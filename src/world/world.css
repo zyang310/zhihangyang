@@ -1357,9 +1357,9 @@ a.city:focus-visible span:not(.drawing) {
   min-height: 0;
 }
 
-/* Six icons and two headings run down the left, and shrink to fit a short screen */
+/* Seven icons and two headings run down the left, and shrink to fit a short screen */
 .icons {
-  --icon: clamp(1.9rem, calc((100cqh - 19.5rem) / 6), 4rem);
+  --icon: clamp(1.9rem, calc((100cqh - 21.7rem) / 7), 4rem);
   position: absolute;
   inset: 0.7rem 0.6rem 0.4rem;
   display: grid;
@@ -1427,7 +1427,7 @@ a.city:focus-visible span:not(.drawing) {
 }
 
 /* On a short screen the names go beside the icons */
-@container screen (height < 31rem) {
+@container screen (height < 35rem) {
   .icons {
     --icon: 1.75rem;
     grid-template-columns: 8.5rem 8.5rem;
