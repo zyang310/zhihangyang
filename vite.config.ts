@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  build: { rollupOptions: { input: ['index.html', 'bookshelf.html'] } },
   plugins: [react(), tailwindcss()],
   base: '/zhihangyang/',
 })
