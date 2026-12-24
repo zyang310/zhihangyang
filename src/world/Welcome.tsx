@@ -7,11 +7,13 @@ interface Props {
   /** Already on the way in, so there's no need to say how. */
   going: boolean;
   gone: boolean;
+  /** There's no space for long lines. */
+  cramped: boolean;
   onComeIn(): void;
 }
 
 /** The first thing on the page, beside Zhi Hang out in the yard. */
-export function Welcome({ going, gone, onComeIn }: Props) {
+export function Welcome({ going, gone, cramped, onComeIn }: Props) {
   return (
     <section className="welcome" data-gone={gone || undefined}>
       <div>
@@ -19,7 +21,7 @@ export function Welcome({ going, gone, onComeIn }: Props) {
           Hello, I'm <span className="name">{PROFILE.firstName}.</span> <span lang="zh-Hans">{PROFILE.chineseName}</span>
         </h1>
         <p className="lead">{PROFILE.intro}</p>
-        <p>{PROFILE.tagline}</p>
+        <p>{cramped ? PROFILE.shortTagline : PROFILE.tagline}</p>
         <Links />
       </div>
       {/* Clicking it works too, and so does Enter */}

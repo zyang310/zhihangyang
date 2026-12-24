@@ -199,7 +199,7 @@ export function App() {
 
   return (
     <>
-      <Welcome going={wayIn.going} gone={inside} onComeIn={wayIn.comeIn} />
+      <Welcome cramped={cramped} going={wayIn.going} gone={inside} onComeIn={wayIn.comeIn} />
       <div className="way-in" aria-hidden="true" />
 
       <header ref={name} className="masthead" data-away={!(inside || wayIn.past) || undefined}>
@@ -218,7 +218,7 @@ export function App() {
             {PROFILE.name} <span lang="zh-Hans">{PROFILE.chineseName}</span>
           </a>
         </h1>
-        <p>{PROFILE.tagline}</p>
+        <p>{cramped ? PROFILE.shortTagline : PROFILE.tagline}</p>
         <Links />
       </header>
 
