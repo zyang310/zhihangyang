@@ -1883,6 +1883,106 @@ a.city:focus-visible span:not(.drawing) {
   margin: 0;
 }
 
+.timeline {
+  container-type: inline-size;
+  margin-top: 1.6rem;
+}
+
+.timeline ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  position: relative;
+  padding: 0 0 1.5rem 1.8rem;
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+/* The line runs from each dot to the next */
+.timeline li:not(:last-child)::before,
+.timeline li::after {
+  content: '';
+  position: absolute;
+  left: 0.4rem;
+  top: 0.7rem;
+}
+
+.timeline li:not(:last-child)::before {
+  height: 100%;
+  border-left: 2px solid #b9cfb8;
+}
+
+.timeline li:has(+ .ahead)::before {
+  border-left-style: dashed;
+}
+
+.timeline li::after {
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #7fb08a;
+  translate: calc(1px - 50%) -50%;
+}
+
+.timeline .ahead::after {
+  background: var(--white);
+}
+
+.timeline .when {
+  margin: 0;
+  color: #35684a;
+  font: 600 1.15rem/1.4rem var(--sign);
+}
+
+.timeline h4 {
+  margin: 0 0 0.2rem;
+  font: 700 1.4rem/1.4rem var(--sign);
+  text-wrap: balance;
+}
+
+.timeline .see {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+  margin: 0.5rem 0 0;
+}
+
+.timeline .see a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.timeline .see .icon {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+@container (min-width: 27rem) {
+  .timeline li {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    padding-left: 0;
+  }
+
+  .timeline li > div {
+    padding-left: 1.6rem;
+  }
+
+  .timeline li:not(:last-child)::before,
+  .timeline li::after {
+    left: 7rem;
+  }
+}
+
 .home .hero {
   display: flex;
   align-items: center;

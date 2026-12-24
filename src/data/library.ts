@@ -74,7 +74,7 @@ export const PROMPTS = {
 /** A book appears on the live site once it has a title, dates, and at least this many words. */
 export const MIN_WORDS = 40;
 
-const XREF = /\[\[([\w-]+)(?:\|([^\]]+))?\]\]/g;
+const XREF = /\[\[([\w/-]+)(?:\|([^\]]+))?\]\]/g;
 
 export type Inline = string | { id: string; text: string };
 

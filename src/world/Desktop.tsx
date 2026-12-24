@@ -8,6 +8,7 @@ import { Frame, type Win } from './Frame';
 import { useOutside } from './outside';
 import { PhotoGrid } from './PhotoGrid';
 import { StepBack } from './StepBack';
+import { Timeline } from './Timeline';
 import { Words } from './Words';
 
 // Zhi Hang's computer, on their desk: a desktop with the projects down one side, experience down the other, and a
@@ -35,6 +36,7 @@ function ItemPage({ item }: { item: Item }) {
         </dl>
       )}
       <Words text={item.body} />
+      {item.timeline && <Timeline steps={item.timeline} />}
       {item.photos.length > 0 && <PhotoGrid photos={item.photos} />}
       {item.links.length > 0 && (
         <p className="links">

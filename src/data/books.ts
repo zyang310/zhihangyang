@@ -130,13 +130,15 @@ This experience also led to the opportunity to be a [[comp311-uta|UTA for this c
     id: 'comp311-uta',
     shelf: 'experience',
     title: 'COMP 311 UTA',
-    dates: '', // TODO(zhi): when did you start?
+    dates: 'Fall 2025 – Spring 2026',
     binding: { texture: 'leather', color: '#3a2618', height: 0.86 },
     facts: [
       { label: 'Role', value: 'Undergraduate Teaching Assistant' },
       { label: 'Course', value: 'COMP 311 · Computer Organization' },
     ],
-    body: `My summer in [[copenhagen|Copenhagen]] taking COMP 311 led to the opportunity to be a UTA for this class.`,
+    body: `My summer in [[copenhagen|Copenhagen]] taking COMP 311 led to the opportunity to be a UTA for this class.
+
+I held office hours, graded, and ran review sessions.`,
     prompts: PROMPTS.experience,
   },
   {
@@ -178,8 +180,8 @@ I took each feature from the database migration through the Go models and REST e
       { label: 'Course', value: 'COMP 423 · Software Engineering' },
       { label: 'Built for', value: 'CSX' },
     ],
-    // TODO(zhi): add your role, the stack, a link, and a screenshot
-    body: `COMP 423 is a software engineering class where I learned a lot about how software engineering works in industry. My team developed Project Hub, a feature for CSX, a platform for UNC students to manage their projects and collaborate with each other.
+    // TODO(zhi): add the stack, a link, and a screenshot
+    body: `COMP 423 is a software engineering class where I learned a lot about how software engineering works in industry. My team developed Project Hub, a feature for CSX, a platform for UNC students to manage their projects and collaborate with each other. I worked on both the frontend and the backend.
 
 This was a significant milestone for me as it allowed me to apply my knowledge in a real-world setting and gain valuable experience in software engineering.`,
     prompts: PROMPTS.project,

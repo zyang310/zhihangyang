@@ -3,9 +3,11 @@ import type { Book } from '../data/library';
 import type { CountryId } from './atlas';
 import { CITIES, slug } from './cities';
 import { BEIJING, BRUNNBY, CHAPEL_HILL, COPENHAGEN, FREDERIKSBORG, FUZHOU, HELSINGOR, JONSTORP, KAMAKURA, KULLABERG, KYOTO, LUND, NARA, NEW_BERN, NEW_YORK, SHANGHAI, TAIYUAN, TOKYO, type Photo } from './photos';
+import { STORIES, type Step } from './story';
 
 // What's in the room, and where. The words come from src/data/books.ts (shared with the old
-// bookshelf site), so edit them there. The songs and piano sheets are in music.ts.
+// bookshelf site), so edit them there. The timelines are in story.ts, and the songs and piano sheets
+// are in music.ts.
 
 /** Something with its own window on the computer. */
 export interface Item {
@@ -16,6 +18,7 @@ export interface Item {
   facts: { label: string; value: string }[];
   links: { label: string; href: string }[];
   photos: Photo[];
+  timeline?: Step[];
 }
 
 const books = new Map<string, Book>(BOOKS.map((book) => [book.id, book]));
@@ -25,7 +28,7 @@ const pick = (...ids: string[]): Item[] =>
     const book = books.get(id);
     if (!book) return [];
     const { title, dates, body, facts = [], links = [], gallery = [] } = book;
-    return [{ id, title, dates, body, facts, links, photos: gallery }];
+    return [{ id, title, dates, facts, links, photos: gallery, ...(STORIES[id] ?? { body }) }];
   });
 
 // ─── The computer ───────────────────────────────────────────────────────────
