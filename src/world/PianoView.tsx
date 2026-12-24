@@ -12,6 +12,8 @@ import { StepBack } from './StepBack';
 interface Props {
   /** The music card is open beside the piano. */
   open: boolean;
+  /** Somebody played a note. */
+  onPlay(): void;
   onBack(): void;
 }
 
@@ -42,11 +44,14 @@ function cutOut({ x, w, h, black, cut: [left, right] }: PianoKey): CSSProperties
   };
 }
 
-function Keys() {
+function Keys({ onPlay }: { onPlay(): void }) {
   const self = useRef<HTMLDivElement>(null);
   const sound = useRef<Sound | null>(null);
   /** What's holding each key down: a finger, the mouse, or a key on the computer. */
   const held = useRef(new Map<number | string, { note: number; release(): void }>());
+
+  const played = useRef(onPlay);
+  played.current = onPlay;
 
   const letGo = useCallback((by: number | string) => {
     const now = held.current.get(by);
@@ -63,6 +68,7 @@ function Keys() {
       if (note === undefined) return;
       held.current.set(by, { note, release: sound.current!.strike(note) });
       self.current?.querySelector(`[data-note="${note}"]`)?.classList.add('down');
+      played.current();
     },
     [letGo],
   );
@@ -246,7 +252,7 @@ function Books() {
 
 // ─── All of it ──────────────────────────────────────────────────────────────
 /** The piano, up close and facing you. */
-export function PianoView({ open, onBack }: Props) {
+export function PianoView({ open, onPlay, onBack }: Props) {
   const self = useRef<HTMLElement>(null);
 
   // On a phone the piano is wider than the screen, so start in the middle, with the keys in view
@@ -270,7 +276,7 @@ export function PianoView({ open, onBack }: Props) {
           {SHEETS.map((sheet, i) => (
             <Page key={sheet.title} sheet={sheet} x={STAND_X[i]} foot={STAND} w={ON_STAND[i]} />
           ))}
-          <Keys />
+          <Keys onPlay={onPlay} />
         </div>
       </div>
       <StepBack to="Back to the room" onClick={onBack} />

@@ -1,8 +1,9 @@
+import { NOTE, onNote } from './bedroom';
 import { COVERS } from './content';
 import { PLACE, route, tileAt } from './map';
 import { project, type P2 } from './paint';
 import type { Pose, View } from './person';
-import { Shown } from './pictures';
+import { Shown, pictureOf } from './pictures';
 import type { Rect, Sprite } from './place';
 
 /** CSS pixels per unit before the camera zooms. */
@@ -13,6 +14,19 @@ const CLOSEST = 170;
 const WALK = 3.1; // units a second
 /** How long an animal hops about after being petted, in milliseconds. */
 const HAPPY = 3000;
+/** How long the wheel has to rest after the walk in before it zooms, in milliseconds. */
+const LULL = 180;
+/** How far along the walk in the furniture starts to arrive. */
+const NEAR = 0.12;
+/** The floor under the note. Nobody walks over it. */
+const UNDER_NOTE: Rect = around(NOTE.at, 0.7);
+/** The furthest corner of the note, which its mark is over. */
+const OVER_NOTE: P2 = [project(...NOTE.at)[0], project(...onNote(1, 0))[1]];
+/** How near the note a click still counts, in pixels: to either side, up to the top of its mark, and below. */
+const REACH = { side: 26, up: 84, down: 24 };
+
+/** Where the note lay in the window when it was picked up: its first corner, the end of its top edge, and the corner under the first. */
+export type Lying = [P2, P2, P2];
 
 interface Actor {
   el: HTMLDivElement;
@@ -33,6 +47,28 @@ interface Walker {
   flip: boolean;
 }
 
+/** While the visitor is still on the way in. 0 is out in the yard, 1 is in the room. */
+interface Outside {
+  at: number;
+  /** Where the page is scrolled to, which `at` catches up with. */
+  to: number;
+  /** Zhi Hang's walk in, and how far along each point of it is, in units. */
+  points: P2[];
+  far: number[];
+  walking: boolean;
+  /** What the camera ends up on, if not the whole room. */
+  end?: Shot;
+  /** On the way out, and still in the room. */
+  leaving: boolean;
+}
+
+/** What the camera is looking at, and how many pixels a unit takes. */
+interface Shot {
+  x: number;
+  y: number;
+  u: number;
+}
+
 interface Pet extends Walker {
   name: string;
   actor: Actor;
@@ -48,6 +84,14 @@ interface Pet extends Walker {
 interface Options {
   /** Where a click leads: 'shelf', 'desk/bittle', or null to step back. */
   onOpen(path: string | null): void;
+  /** Zhi Hang was clicked out in the yard. */
+  onComeIn(): void;
+  /** An animal got petted. */
+  onPet(name: string): void;
+  /** Start in the yard rather than in the room. */
+  outside: boolean;
+  /** The note with the quests is still on the floor. A click on it opens 'note'. */
+  note: boolean;
   /** The places to visit, for the keyboard. */
   labels: { id: string; title: string }[];
   still: boolean;
@@ -55,7 +99,13 @@ interface Options {
 
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-const around = ([x, y]: P2, r: number): Rect => [x - r, y - r, x + r, y + r];
+const clamp = (v: number) => Math.max(0, Math.min(1, v));
+/** Starts and ends gently. */
+const ease = (v: number) => clamp(v) ** 2 * (3 - 2 * clamp(v));
+
+function around([x, y]: P2, r: number): Rect {
+  return [x - r, y - r, x + r, y + r];
+}
 
 /** Moves somebody along their path. Returns the last direction they went. */
 function advance(who: Walker, far: number): P2 | null {
@@ -74,6 +124,14 @@ function advance(who: Walker, far: number): P2 | null {
   return way;
 }
 
+/** The place this many units along a walk. */
+function along({ points, far }: Outside, units: number): P2 {
+  const i = Math.max(1, far.findIndex((v) => v >= units));
+  const [[ax, ay], [bx, by]] = [points[i - 1], points[i]];
+  const t = clamp((units - far[i - 1]) / (far[i] - far[i - 1] || 1));
+  return [ax + (bx - ax) * t, ay + (by - ay) * t];
+}
+
 /** The room: puts the pictures in place, moves the camera, and walks Zhi Hang and the animals around. */
 export class World {
   private stage = document.createElement('div');
@@ -82,6 +140,8 @@ export class World {
   private tags = new Map<string, HTMLButtonElement>();
   private pets: Pet[] = [];
   private roamer = 0;
+  /** The note on the floor, and what bobs above it. */
+  private note?: { actor: Actor; mark: HTMLDivElement };
   /** It has been taken off the page. */
   private gone = false;
 
@@ -93,9 +153,19 @@ export class World {
   private figures = new Map<string, Shown>();
   private shown = '';
 
-  private cam = { x: 0, y: 0, u: BASE };
-  private goal = { x: 0, y: 0, u: BASE };
-  private before: { x: number; y: number; u: number } | null = null;
+  private cam: Shot = { x: 0, y: 0, u: BASE };
+  private goal: Shot = { x: 0, y: 0, u: BASE };
+  private before: Shot | null = null;
+  private out: Outside | null = null;
+  /** What's behind the yard, and what's around the room. One fades into the other on the way in. */
+  private yard: HTMLDivElement[] = [];
+  private around: HTMLDivElement[] = [];
+  /** Lets the furniture in. It waits until the room can be seen. */
+  private letIn = () => {};
+  private near = new Promise<void>((done) => (this.letIn = done));
+  /** When the wheel last turned, and whether it's still turning from the walk in. */
+  private wheeled = 0;
+  private coasting = false;
   /** The place the camera is at. */
   private zone: string | null = null;
   private inset = { right: 0, bottom: 0, top: 0 };
@@ -111,9 +181,15 @@ export class World {
     host.append(this.stage);
 
     this.floor = this.layer(1);
-    for (const sprite of PLACE.tiles[0].sprites) this.actors.push({ el: this.layer(10), sprite, pictures: [], z: 10 });
+    for (const sprite of PLACE.tiles[0].sprites) {
+      if (sprite.loose && !options.note) continue;
+      const actor: Actor = { el: this.layer(10), sprite, pictures: [], z: 10 };
+      this.actors.push(actor);
+      if (sprite.loose) this.putNote(actor);
+    }
 
     this.me.className = 'me';
+    this.me.hidden = true;
     this.body.className = 'me-body';
     this.me.append(this.body);
     this.stage.append(this.me);
@@ -147,15 +223,63 @@ export class World {
     }
 
     this.hello.className = 'hello';
-    this.hello.textContent = 'Take a look around!';
+    this.hello.textContent = this.note ? 'I left you a note!' : 'Take a look around!';
     this.me.append(this.hello);
 
+    if (options.outside) this.stepOut(0);
+    else this.letIn();
     this.sort();
     this.bindPointer();
     this.watcher = new ResizeObserver(() => this.resize());
     this.watcher.observe(host);
     this.resize(true);
     if (!options.still) this.roam();
+  }
+
+  /** The note, with something above it so it gets noticed. */
+  private putNote(actor: Actor) {
+    const at = project(...NOTE.at);
+    actor.el.classList.add('note');
+    const glow = document.createElement('i');
+    this.move(glow, at);
+    actor.el.append(glow);
+    const mark = document.createElement('div');
+    mark.className = 'mark';
+    this.move(mark, OVER_NOTE);
+    const img = new Image();
+    img.alt = '';
+    img.src = pictureOf('note-mark').src;
+    mark.append(img);
+    this.stage.append(mark);
+    this.note = { actor, mark };
+    const tag = this.label('note', 'Pick up');
+    this.move(tag, at);
+    tag.classList.add('tag-note');
+    tag.setAttribute('aria-label', 'Pick up the note');
+    tag.addEventListener('click', () => this.options.onOpen('note'));
+    tag.addEventListener('focus', () => tag.matches(':focus-visible') && this.reveal('note'));
+    tag.addEventListener('blur', () => this.light(null));
+  }
+
+  /** Takes the note off the floor. Returns where it was in the window. */
+  take(): Lying | null {
+    const { note } = this;
+    if (!note) return null;
+    this.note = undefined;
+    this.light(null);
+    this.hello.remove();
+    note.actor.el.remove();
+    note.mark.remove();
+    this.tags.get('note')?.remove();
+    this.tags.delete('note');
+    this.actors = this.actors.filter((actor) => actor !== note.actor);
+    const { left, top, width, height } = this.host.getBoundingClientRect();
+    const { x, y, u } = this.cam;
+    const corner = (a: number, b: number): P2 => {
+      const [px, py] = project(...onNote(a, b));
+      return [left + width / 2 + (px - x) * u, top + height / 2 + (py - y) * u];
+    };
+    return [corner(0, 0), corner(1, 0), corner(0, 1)];
   }
 
   private label(id: string, title: string) {
@@ -223,23 +347,32 @@ export class World {
 
   /**
    * The floor first, then everything on it as it arrives: back to front, if the connection keeps up. Whatever else
-   * there is to fetch waits until the room is there.
+   * there is to fetch waits until the room is there. For someone starting in the yard, that comes before any of it.
    */
   async load() {
     const { still } = this.options;
+    const outside = !!this.out;
     const [tile] = PLACE.tiles;
-    const floor = new Shown(`room-${tile.floor}`);
-    floor.img.fetchPriority = 'high';
-    const laid = floor.load();
     for (const { sprite, pet, pictures } of this.actors) {
       // Animals have two more pictures, for walking
       const n = still ? 1 : (sprite.frames ?? 1) + (pet ? 2 : 0);
       for (let i = 0; i < n; i++) pictures.push(new Shown(`room-${sprite.name}${i ? `-${i}` : ''}`));
     }
+    const yard = this.loadYard();
+    if (outside) {
+      await Promise.all([yard, this.figure('front', 0).load()]);
+      if (this.gone) return;
+      this.appear();
+    }
+    const floor = new Shown(`room-${tile.floor}`);
+    floor.img.fetchPriority = 'high';
+    const laid = floor.load();
     let under: Promise<unknown> = laid;
+    // From the yard, walking is the next thing to happen
+    if (outside) this.poses();
     const landed = this.actors.map(async (actor, i) => {
       const loaded = Promise.all(actor.pictures.map((p) => p.load()));
-      const turn = laid.then(() => pause(still ? 0 : 40 * (i + 1)));
+      const turn = Promise.all([laid, this.near]).then(() => pause(still ? 0 : 40 * (i + 1)));
       // Something on the furniture waits for the furniture
       const base = actor.sprite.onTop ? under : turn;
       const here = Promise.all([loaded, turn, base]).then(() => this.gone || this.landActor(actor));
@@ -249,12 +382,37 @@ export class World {
     await laid;
     if (this.gone) return;
     this.land(this.floor, [floor]);
-    this.showMe();
-    await Promise.all(landed);
+    if (!outside) this.appear();
+    const settled = Promise.all(landed).then(() => this.gone || this.stage.classList.add('ready'));
+    // The furniture may be waiting to be let in, but it's all here
+    await (outside ? Promise.all(this.actors.flatMap((actor) => actor.pictures.map((p) => p.load()))) : settled);
     if (this.gone) return;
-    this.stage.classList.add('ready');
-    for (const view of ['front', 'back'] as View[]) for (const pose of [0, 1, 2] as Pose[]) void this.figure(view, pose).load();
+    if (!outside) this.poses();
     await this.loadScenery();
+  }
+
+  /** Everything Zhi Hang needs for walking. */
+  private poses() {
+    for (const view of ['front', 'back'] as View[]) for (const pose of [0, 1, 2] as Pose[]) void this.figure(view, pose).load();
+  }
+
+  /** The grass, the stones and what's behind them. */
+  private loadYard() {
+    const { ground, backdrop } = PLACE.way;
+    return Promise.all(
+      [...backdrop, ...ground].map(async (piece) => {
+        const behind = backdrop.includes(piece);
+        const el = this.layer(behind ? 0 : 8);
+        if (behind) this.yard.push(el);
+        this.fade();
+        const picture = new Shown(`room-${piece.name}`);
+        await picture.load();
+        if (this.gone) return;
+        el.classList.add('yard');
+        if (piece.fades) el.classList.add('fades');
+        this.mount(el, picture);
+      }),
+    );
   }
 
   /** The hills and clouds around the scene, behind it or in front of its lower edge. */
@@ -265,6 +423,8 @@ export class World {
         await picture.load();
         if (this.gone) return;
         const el = this.layer(piece.front ? 9 : 0);
+        this.around.push(el);
+        this.fade();
         el.classList.add('scenery', piece.still ? 'still' : 'drift');
         if (piece.fades) el.classList.add('fades');
         el.style.animationDelay = `${-i * 2.7}s`;
@@ -319,11 +479,11 @@ export class World {
   // ─── Zhi Hang ─────────────────────────────────────────────────────────────
   private showMe() {
     const { pos, path, stepped, flip } = this.zhi;
-    const pose = (path.length ? 1 + (Math.floor(stepped / 0.42) % 2) : 0) as Pose;
+    const pose = ((this.out ? this.out.walking : path.length) ? 1 + (Math.floor(stepped / 0.42) % 2) : 0) as Pose;
     const key = `${this.view}-${pose}`;
     const [x, y] = project(...pos);
     this.me.style.transform = `translate(${x * BASE}px, ${y * BASE}px)`;
-    this.body.style.transform = flip ? 'scaleX(-1)' : '';
+    this.body.style.scale = flip ? '-1 1' : '';
     if (key === this.shown) return;
     const next = this.figure(this.view, pose);
     // Until it's here, the last one will do
@@ -331,6 +491,11 @@ export class World {
     this.shown = key;
     if (!next.img.parentNode) this.mount(this.body, next);
     this.figures.forEach((p) => (p.img.hidden = p !== next));
+  }
+  private appear() {
+    this.me.hidden = false;
+    this.body.classList.add('land');
+    this.showMe();
   }
   private figure(view: View, pose: Pose) {
     const name = `me-${view}-${pose}`;
@@ -340,7 +505,7 @@ export class World {
   }
 
   walkTo(to: P2) {
-    const path = route(this.zhi.pos, to, undefined, this.pets.map((pet) => around(pet.pos, pet.room)));
+    const path = route(this.zhi.pos, to, undefined, [...this.pets.map((pet) => around(pet.pos, pet.room)), ...(this.note ? [UNDER_NOTE] : [])]);
     if (!path.length) return;
     if (this.options.still) {
       this.zhi.pos = path[path.length - 1];
@@ -350,6 +515,13 @@ export class World {
     }
     this.zhi.path = path;
     this.wake();
+  }
+
+  /** Stands still, facing whoever's there. */
+  private stop() {
+    this.zhi.path = [];
+    this.view = 'front';
+    this.showMe();
   }
 
   private step(dt: number) {
@@ -363,6 +535,113 @@ export class World {
     this.showMe();
   }
 
+  // ─── The way in ───────────────────────────────────────────────────────────
+  /** Puts Zhi Hang on the path between the yard and where they are now. */
+  private stepOut(at: number, end?: Shot, leaving = false) {
+    const { wait, door } = PLACE.way;
+    const { pos } = this.zhi;
+    const points: P2[] = [wait, door, ...route(door, pos).slice(0, -1), [...pos]];
+    let sum = 0;
+    const far = points.map(([x, y], i) => (sum += i ? Math.hypot(x - points[i - 1][0], y - points[i - 1][1]) : 0));
+    this.out = { at, to: at, points, far, walking: false, end, leaving };
+    this.host.classList.add('outside');
+    this.comeAlong(0);
+  }
+
+  /** The page was scrolled this far: 0 is out in the yard, 1 is in the room. */
+  approach(to: number) {
+    if (!this.out) return;
+    this.out.to = clamp(to);
+    this.wake();
+  }
+
+  /** Into the room, however far along they are. `now` skips the rest of the walk. */
+  comeIn(now = false) {
+    const { out } = this;
+    if (!out) return;
+    out.to = 1;
+    if (now) {
+      out.at = 1;
+      this.comeAlong(0);
+    }
+    this.wake();
+  }
+
+  /** Back out to the yard from the room. The scrolling takes it from there. */
+  goOut(now = false) {
+    if (this.out) return;
+    this.zone = null;
+    this.before = null;
+    this.zhi.path = [];
+    for (const pet of this.pets) pet.path = [];
+    this.stepOut(1, { ...this.cam }, true);
+    if (now) this.out!.at = this.out!.to = 0;
+    this.comeAlong(0);
+  }
+
+  /** Moves Zhi Hang along, and the camera with them. Returns whether they've caught up with the page. */
+  private comeAlong(dt: number) {
+    const out = this.out!;
+    const { zhi } = this;
+    out.at += (out.to - out.at) * (this.options.still ? 1 : 1 - Math.exp(-dt * 8));
+    const there = Math.abs(out.to - out.at) < 0.0008;
+    if (there) out.at = out.to;
+    // The camera has a moment to itself at either end
+    const t = clamp((out.at - 0.05) / 0.85);
+    zhi.stepped = t * out.far[out.far.length - 1];
+    const pos = along(out, zhi.stepped);
+    const [dx, dy] = [pos[0] - zhi.pos[0], pos[1] - zhi.pos[1]];
+    zhi.pos = pos;
+    out.walking = !there && t > 0 && t < 1;
+    if (!out.walking) this.view = 'front';
+    else if (dx || dy) {
+      this.view = dx + dy < 0 ? 'back' : 'front';
+      if (dx !== dy) zhi.flip = this.view === 'front' ? dx > dy : dx < dy;
+    }
+    // In the yard they look at what's written beside them
+    if (t === 0) zhi.flip = true;
+    this.sort();
+    this.showMe();
+    this.fade();
+    if (out.at > NEAR) this.letIn();
+    if (out.at < 0.97) out.leaving = false;
+    // However close they were before they left, they come back to the whole room
+    if (out.at === 0) out.end = undefined;
+    this.cam = this.follow(out);
+    this.goal = { ...this.cam };
+    if (out.at === 1 && !out.leaving) {
+      this.out = null;
+      this.host.classList.remove('outside');
+      this.moved = !!out.end;
+      this.wheeled = performance.now();
+      this.coasting = true;
+    }
+    this.place();
+    return there;
+  }
+
+  private fade() {
+    const at = this.out?.at ?? 1;
+    for (const el of this.yard) el.style.opacity = String(1 - ease(at / 0.28));
+    for (const el of this.around) el.style.opacity = String(ease((at - 0.1) / 0.3));
+  }
+
+  /** The camera on the way in. It stays with Zhi Hang, and pulls back until the room fits. */
+  private follow({ at, points, end = this.overview() }: Outside): Shot {
+    const { w, h } = this.size;
+    const wide = w > 720 && w > h;
+    // Where Zhi Hang's feet are in the window, out in the yard and halfway
+    const first = wide ? { x: w * 0.305, y: h * 0.72, u: Math.min(h * 0.19, w * 0.105) } : { x: w * 0.64, y: h * 0.775, u: Math.min(h * 0.108, w * 0.205) };
+    const mid = { x: w * 0.72, y: h * 0.74 };
+    const [hx, hy] = project(...points[points.length - 1]);
+    const last = { x: w / 2 + (hx - end.x) * end.u, y: h / 2 + (hy - end.y) * end.u };
+    const e = ease(at);
+    const curve = (a: number, b: number, c: number) => (1 - e) ** 2 * a + 2 * e * (1 - e) * b + e * e * c;
+    const u = first.u * (end.u / first.u) ** ease((at - 0.1) / 0.9);
+    const [x, y] = project(...this.zhi.pos);
+    return { u, x: x - (curve(first.x, mid.x, last.x) - w / 2) / u, y: y - (curve(first.y, mid.y, last.y) - h / 2) / u };
+  }
+
   // ─── The animals ──────────────────────────────────────────────────────────
   /** Every now and then one of them gets up, wanders somewhere near and settles down again. */
   private roam() {
@@ -370,14 +649,14 @@ export class World {
       const covered = !!this.zone && COVERS.includes(this.zone);
       const idle = this.pets.filter((pet) => !pet.path.length && !pet.happy && pet.actor.pictures.length && this.lit !== pet.name);
       const pet = idle[Math.floor(Math.random() * idle.length)];
-      if (pet && !covered && !document.hidden) this.wander(pet);
+      if (pet && !covered && !this.out && !document.hidden) this.wander(pet);
       this.roam();
     }, 7000 + Math.random() * 9000);
   }
 
   wander(pet: Pet) {
     const [x0, y0, x1, y1] = PLACE.roam ?? [0, 0, ...PLACE.size];
-    const others = [around(this.zhi.pos, 0.3), ...this.pets.filter((p) => p !== pet).map((p) => around(p.path[p.path.length - 1] ?? p.pos, p.room))];
+    const others = [around(this.zhi.pos, 0.3), ...this.pets.filter((p) => p !== pet).map((p) => around(p.path[p.path.length - 1] ?? p.pos, p.room)), ...(this.note ? [UNDER_NOTE] : [])];
     for (let tries = 0; tries < 12; tries++) {
       const turn = Math.random() * Math.PI * 2;
       const far = 1.3 + Math.random() * 2.2;
@@ -424,6 +703,7 @@ export class World {
     return { x: (VIEW.x0 + VIEW.x1) / 2, y: (VIEW.y0 + VIEW.y1) / 2, u };
   }
   private resize(jump = false) {
+    if (this.out) return void this.comeAlong(0);
     if (!this.moved && !this.before) this.goal = this.overview();
     if (jump) this.cam = { ...this.goal };
     else this.cam = { ...this.goal };
@@ -450,6 +730,10 @@ export class World {
   private tick = (now: number) => {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
+    if (this.out) {
+      this.raf = this.comeAlong(dt) ? 0 : requestAnimationFrame(this.tick);
+      return;
+    }
     const pets = this.pets.filter((pet) => pet.path.length);
     const walking = this.zhi.path.length > 0 || pets.length > 0;
     if (this.zhi.path.length) this.step(dt);
@@ -504,11 +788,27 @@ export class World {
     const u = spot?.fit ? Math.min((w - inset.right) / spot.fit[0], (h - inset.top - inset.bottom) / spot.fit[1]) : Math.max(this.fit * 1.35, 38, spot?.u ?? 0);
     this.goal = { u, x: x + inset.right / 2 / u, y: y + (inset.bottom - inset.top) / 2 / u };
     if (spot) this.walkTo(spot.stand);
+    else this.stop();
     this.wake();
+  }
+
+  /** Pets an animal by name, from wherever the camera is. */
+  pet(name: string) {
+    const pet = this.pets.find((p) => p.name === name);
+    if (!pet?.actor.pictures.length) return;
+    this.show(project(...pet.pos));
+    this.petIt(pet);
+  }
+  /** Everything there is to do has been done. */
+  celebrate(words: string) {
+    this.pets.forEach((pet, i) => window.setTimeout(() => this.gone || this.petIt(pet), i * 160));
+    this.hello.textContent = words;
+    this.me.append(this.hello);
   }
 
   /** A few hops and a heart. */
   private petIt(pet: Pet) {
+    this.options.onPet(pet.name);
     const { tag, body, actor } = pet;
     pet.path = [];
     this.flipTo(actor, 0);
@@ -536,9 +836,12 @@ export class World {
   /** Keeps a tag reached with the keyboard on screen. */
   private reveal(id: string) {
     this.light(id);
-    const { w, h } = this.size;
     const pet = this.pets.find((p) => p.name === id);
-    const [x, y] = pet ? project(...pet.pos) : project(...SPOTS[id].tag);
+    this.show(pet ? project(...pet.pos) : id === 'note' ? project(...NOTE.at) : project(...SPOTS[id].tag));
+  }
+  private show([x, y]: P2) {
+    if (this.out) return;
+    const { w, h } = this.size;
     const sx = w / 2 + (x - this.goal.x) * this.goal.u;
     const sy = h / 2 + (y - this.goal.y) * this.goal.u;
     if (sx > 40 && sx < w - this.inset.right - 40 && sy > this.inset.top + 40 && sy < h - this.inset.bottom - 40) return;
@@ -557,7 +860,7 @@ export class World {
     return opens && opens.split('/')[0] !== this.zone ? opens : null;
   }
   /** Raises whatever leads to this place, or shows an animal's name. */
-  private light(id: string | null) {
+  light(id: string | null) {
     if (id === this.lit) return;
     this.lit = id;
     for (const { el, sprite } of this.actors) el.classList.toggle('lift', !!id && this.leads(sprite) === id);
@@ -574,6 +877,13 @@ export class World {
     const [mx, my] = project(...this.zhi.pos);
     const mine = Math.abs(x - mx) < 0.34 && y > my - 1.95 && y < my + 0.1;
     const myZ = Number(this.me.style.zIndex);
+    // Out in the yard, the room is still a long way off
+    if (this.out) return mine ? 'me' : null;
+    if (this.note?.actor.el.classList.contains('land')) {
+      const [nx, ny] = project(...NOTE.at);
+      const [dx, dy] = [(x - nx) * this.cam.u, (y - ny) * this.cam.u];
+      if (Math.abs(dx) < REACH.side && (y - OVER_NOTE[1]) * this.cam.u > -REACH.up && dy < REACH.down) return this.note.actor;
+    }
     let best: Actor | null = null;
     for (const actor of this.actors) {
       let at: P2 = [x, y];
@@ -601,7 +911,8 @@ export class World {
       if (onTag(e) || e.button) return;
       held.set(e.pointerId, local(e));
       dragged = 0;
-      host.setPointerCapture(e.pointerId);
+      // Out in the yard, a finger scrolls the page
+      if (!this.out) host.setPointerCapture(e.pointerId);
     }, { signal });
 
     host.addEventListener('pointermove', (e) => {
@@ -619,7 +930,7 @@ export class World {
       const dx = at[0] - from[0];
       const dy = at[1] - from[1];
       dragged += Math.hypot(dx, dy);
-      if (dragged < 5) return;
+      if (dragged < 5 || this.out) return;
       host.classList.add('dragging');
       if (held.size === 2) {
         const other = [...held].find(([id]) => id !== e.pointerId)![1];
@@ -642,6 +953,7 @@ export class World {
       if (e.type !== 'pointerup' || dragged >= 5 || held.size) return;
       const at = local(e);
       const hit = this.pick(...at);
+      if (this.out) return void (hit && this.options.onComeIn());
       this.hello.remove();
       if (hit === 'me') return this.options.onOpen('about');
       if (hit?.pet) return this.petIt(hit.pet);
@@ -660,7 +972,13 @@ export class World {
     host.addEventListener('pointercancel', release, { signal });
     host.addEventListener('pointerleave', () => this.light(null), { signal });
     host.addEventListener('wheel', (e) => {
+      if (this.out) return;
       e.preventDefault();
+      // The scrolling that brought them in runs on for a bit. That isn't zooming.
+      const rested = e.timeStamp - this.wheeled > LULL;
+      this.wheeled = e.timeStamp;
+      if (this.coasting && !rested) return;
+      this.coasting = false;
       this.zoom(Math.exp(-Math.max(-80, Math.min(80, e.deltaY)) * (e.ctrlKey ? 0.01 : 0.0022)), local(e));
     }, { signal, passive: false });
   }

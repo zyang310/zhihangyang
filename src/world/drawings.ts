@@ -1,6 +1,7 @@
 import { ICONS, WALLPAPER } from './art';
 import { BEDROOM, CHIP, PHONE, PIANO } from './bedroom';
 import * as c from './closeup';
+import * as n from './note';
 import * as o from './objects';
 import type { P3 } from './paint';
 import { paint, toBlob, type Draw } from './pen';
@@ -12,6 +13,8 @@ import { posters } from './posters';
 import * as r from './room';
 import { LONG, ROUND, cloudAt, hills, sunAt } from './scenery';
 import * as s from './shelf';
+import * as t from './portrait';
+import { dawn, lawn, stones } from './yard';
 
 // Every drawing on the site, by name. The site doesn't draw them itself: `npm run paint` paints each one into
 // src/assets/painted, and visitors get the finished pictures. Run it again after changing any drawing.
@@ -49,6 +52,7 @@ const FURNITURE: Record<string, [seed: number, draw: Draw, detail?: number]> = {
   map: [2, r.worldMap, 2],
   posters: [21, posters, 3],
   rug: [4, r.rug],
+  note: [22, n.lying, 3],
   bed: [5, r.bed],
   bookcase: [6, r.bookshelf, 2],
   reading: [7, (pen) => pen.through(r.opening(1), mini(r.reading(0, 0, 0), [0, 0, 0], 0.6, [SHELF.x + 0.74, SHELF.y + SHELF.d - 0.78, r.onShelf(1)])), 2],
@@ -82,6 +86,16 @@ const SCENERY: Record<string, Draw> = {
   'cloud-8': cloudAt(12.6, 6.6, 1, LONG),
 };
 
+/** Outside. These are seen from closer than the rest. */
+const YARD: Record<string, [seed: number, draw: Draw, detail: number]> = {
+  dawn: [90, dawn, 1],
+  'dawn-hills': [91, hills(11.7, [[10.6, 1.9, 1.3], [12.2, 2.6, 1.6]], '#b9cfcb'), 2],
+  'dawn-cloud-1': [92, cloudAt(12.95, 10.5, 0.75, LONG), 2],
+  'dawn-cloud-2': [93, cloudAt(14.2, 9.6, 0.6, ROUND), 2],
+  stones: [94, stones, 2],
+  lawn: [95, lawn, 2],
+};
+
 const room: [string, Painting][] = [
   ['room-floor', { draw: FLOOR, seed: 3 }],
   ...BEDROOM.tiles[0].sprites.flatMap(({ name, frames = 1, pet }) => {
@@ -90,8 +104,12 @@ const room: [string, Painting][] = [
     return Array.from({ length: frames + (pet ? 2 : 0) }, (_, frame): [string, Painting] => [`room-${name}${frame ? `-${frame}` : ''}`, { draw, seed, frame, detail }]);
   }),
   ...BEDROOM.scenery.map(({ name }, i): [string, Painting] => [`room-${name}`, { draw: SCENERY[name], seed: 70 + i }]),
+  ...[...BEDROOM.way.backdrop, ...BEDROOM.way.ground].map(({ name }): [string, Painting] => {
+    const [seed, draw, detail] = YARD[name];
+    return [`room-${name}`, { draw, seed, detail }];
+  }),
   ...(['front', 'back'] as View[]).flatMap((view) =>
-    ([0, 1, 2] as Pose[]).map((pose): [string, Painting] => [`me-${view}-${pose}`, { draw: (pen) => person(pen, 0, 0, 0, LOOKS.now, view, pose), seed: 9 + pose, detail: 1.5 }]),
+    ([0, 1, 2] as Pose[]).map((pose): [string, Painting] => [`me-${view}-${pose}`, { draw: (pen) => person(pen, 0, 0, 0, LOOKS.now, view, pose), seed: 9 + pose, detail: 3 }]),
   ),
   ['heart', { draw: r.heart, seed: 7, detail: 2 }],
 ];
@@ -113,6 +131,10 @@ export const PAINTINGS: Record<string, Painting> = Object.fromEntries([
   ['shelf-bed', { draw: s.bed }],
   ...named('shelf', { case: s.bookcase, reading: s.reading, well: s.oldWell, takeout: s.takeout, cat: s.luckyCat }, 1.5),
   ['map', { draw: r.bigMap, detail: 1.5 }],
+  ...[0, 1, 2].map((frame): [string, Painting] => [`talk-me${frame ? `-${frame}` : ''}`, { draw: t.portrait, seed: 12, frame, detail: 2 }]),
+  ...named('talk', { wide: t.wide, tall: t.tall, tag: t.tag }, 1.5),
+  ['note-mark', { draw: n.mark, seed: 7, detail: 2 }],
+  ['note-sheet', { draw: n.sheet, seed: 5, detail: 1.5 }],
   ...named('pin', { left: (pen) => r.pin(pen, [0, 0], -1, 1), right: (pen) => r.pin(pen, [0, 0], 1, 1) }, 1.2),
   // Last, because these are fetched in this order and the piano is what people are least likely to open first
   ['piano-body', { draw: p.pianoBody }],

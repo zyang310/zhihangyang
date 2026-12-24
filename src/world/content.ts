@@ -43,8 +43,10 @@ export const itemById = (id: string) => items.get(id);
 // TODO(zhi): these two are placeholders; put them in your own words.
 /** The first window on the computer. */
 export const HELLO = `I study computer science at UNC Chapel Hill, and I grew up helping out at my family's [[restaurant|Chinese restaurant]] in New Bern, North Carolina.`;
-/** Click Zhi Hang. */
-export const ABOUT = `Hi, I'm Zhi Hang, and this is my room. My projects and experience are on the [[desk|computer]], the [[map|map]] shows where I've been, and the music I'm into is on the [[piano|piano]].
+/** What Zhi Hang says when you click them, one paragraph at a time. */
+export const ABOUT = `Hi, I'm Zhi Hang, and this is my room.
+
+My projects and experience are on the [[desk|computer]], the [[map|map]] shows where I've been, and the music I'm into is on the [[piano|piano]].
 
 Strawberry is the dog. Sesame and Sunshine are the cats. All three like being petted.`;
 

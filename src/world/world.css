@@ -13,15 +13,18 @@
   box-sizing: border-box;
 }
 
-html,
-body,
-#root {
+/* Scrolling is the walk in from the yard. In the room, the page stays put. */
+html {
   height: 100%;
+  scrollbar-width: none;
+}
+
+html.inside {
+  overflow: hidden;
 }
 
 body {
   margin: 0;
-  overflow: hidden;
   background: var(--page);
   transition: background-color 0.4s;
   color: var(--ink);
@@ -62,6 +65,11 @@ a:hover {
   touch-action: none;
   user-select: none;
   cursor: grab;
+}
+
+.world.outside {
+  touch-action: pan-y;
+  cursor: auto;
 }
 
 .world.can-open {
@@ -123,6 +131,16 @@ a:hover {
   }
 }
 
+.yard {
+  animation: appear 0.5s;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 .fades img {
   -webkit-mask-image: linear-gradient(#000 20%, transparent 92%);
   mask-image: linear-gradient(#000 20%, transparent 92%);
@@ -168,6 +186,10 @@ a:hover {
   top: -7px;
 }
 
+.pet:not(.land)::before {
+  display: none;
+}
+
 .pet.turned {
   scale: -1 1;
 }
@@ -192,6 +214,7 @@ a:hover {
 }
 
 .tag:focus-visible,
+.tag-note.lit,
 .tag-pet.lit,
 .tag-pet.called {
   opacity: 1;
@@ -207,11 +230,94 @@ a:hover {
   transform: scale(var(--unscale)) translate(-50%, 0.45rem);
 }
 
+/* The note on the floor, with a glow under it and a mark above it until it's picked up */
+.note i {
+  position: absolute;
+  width: 240px;
+  height: 130px;
+  margin: -65px 0 0 -120px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fffbe0 45%, rgb(255 246 200 / 0));
+  opacity: 0;
+  animation: glow 2.2s ease-in-out infinite alternate;
+}
+
+.note.land i {
+  opacity: 0.9;
+}
+
+@keyframes glow {
+  from {
+    transform: scale(0.86);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}
+
+.note.land img {
+  animation: flutter 4.4s 1.5s ease-in-out infinite;
+}
+
+@keyframes flutter {
+  0%,
+  78%,
+  100% {
+    transform: none;
+  }
+  83% {
+    transform: translateY(-7px) rotate(-2.5deg);
+  }
+  88% {
+    transform: translateY(0) rotate(1.5deg);
+  }
+  93% {
+    transform: translateY(-3px) rotate(-1deg);
+  }
+}
+
+.mark {
+  position: absolute;
+  z-index: 898;
+  transform: scale(var(--unscale)) translate(-50%, -100%);
+  transform-origin: 0 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s 0.6s;
+}
+
+.world:not(.outside) .ready .mark {
+  opacity: 1;
+}
+
+.world[data-near] .mark {
+  opacity: 0 !important;
+  transition-delay: 0s;
+}
+
+.mark img {
+  display: block;
+  width: 2.1rem;
+  margin-bottom: 0.55rem;
+  animation: bob 0.75s cubic-bezier(0.4, 0, 0.6, 1) infinite alternate;
+}
+
+@keyframes bob {
+  to {
+    transform: translateY(-0.6rem);
+  }
+}
+
+/* What a click on it does, under it */
+.tag-note {
+  transform: scale(var(--unscale)) translate(-50%, 2.6rem);
+}
+
 /* What Zhi Hang says when you arrive */
 .hello {
   position: absolute;
   left: 0;
-  top: -6.1rem;
+  top: -6.45rem;
   margin: 0;
   padding: 0.35rem 0.75rem 0.4rem;
   border-radius: 0.8rem;
@@ -225,8 +331,13 @@ a:hover {
   transition: opacity 0.4s 0.5s;
 }
 
-.ready .hello {
+.world:not(.outside) .ready .hello {
   opacity: 1;
+}
+
+/* The room's names are for when you're in it */
+.outside .tag {
+  visibility: hidden;
 }
 
 .hello::after {
@@ -278,6 +389,141 @@ a:hover {
   }
 }
 
+/* ─── Out in the yard ───────────────────────────────────────────────────── */
+.welcome {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 2rem 3vw 12vh 55vw;
+  pointer-events: none;
+}
+
+.welcome[data-gone] {
+  visibility: hidden;
+}
+
+.welcome :is(a, button) {
+  pointer-events: auto;
+}
+
+.welcome h1 {
+  margin: 0;
+  font: 700 clamp(3rem, 5.6vw, 5.6rem) / 0.98 var(--sign);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.welcome .name {
+  white-space: nowrap;
+}
+
+.welcome h1 [lang='zh-Hans'] {
+  font-size: 0.42em;
+}
+
+.welcome p {
+  margin: 0.5rem 0 0;
+}
+
+.welcome .lead {
+  max-width: 26ch;
+  margin-top: 1.2rem;
+  font-size: clamp(1.25rem, 1.75vw, 1.7rem);
+  line-height: 1.35;
+}
+
+.welcome nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  margin-top: 1rem;
+  font-weight: 500;
+}
+
+.come-in {
+  position: fixed;
+  left: 55vw;
+  bottom: 1.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 1.6rem/1.2 var(--hand);
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+
+.come-in[data-gone] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.come-in:hover {
+  color: var(--red);
+}
+
+.come-in svg {
+  height: 2.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: nod 1.8s ease-in-out infinite;
+}
+
+@keyframes nod {
+  50% {
+    translate: 0 0.5rem;
+  }
+}
+
+/* Anywhere taller than it's wide, the words go above everyone. World.ts puts them lower to match. */
+@media (max-width: 720px), (orientation: portrait) {
+  .welcome {
+    align-items: flex-start;
+    padding: clamp(1.6rem, 11svh - 2.6rem, 7rem) max(1.4rem, 8vw) 0;
+  }
+
+  .welcome h1 {
+    font-size: clamp(3rem, 9vw, 5rem);
+  }
+
+  .welcome .lead {
+    margin-top: 0.8rem;
+  }
+
+  .welcome nav {
+    margin-top: 0.6rem;
+  }
+
+  .come-in {
+    left: 50%;
+    bottom: max(0.8rem, env(safe-area-inset-bottom));
+    width: max-content;
+    translate: -50%;
+    font-size: 1.4rem;
+    text-shadow:
+      0 0 0.25rem var(--page),
+      0 0 0.5rem var(--page);
+  }
+
+  .come-in svg {
+    height: 2rem;
+  }
+}
+
+/* The rest of the walk */
+.way-in {
+  height: 220vh;
+}
+
 /* ─── Name, tools ───────────────────────────────────────────────────────── */
 .masthead {
   position: fixed;
@@ -288,6 +534,23 @@ a:hover {
   background: var(--page);
   box-shadow: 0 0 0.6rem 0.1rem var(--page);
   pointer-events: none;
+  transition:
+    opacity 0.4s,
+    visibility 0.4s;
+}
+
+.masthead[data-away] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.quests[data-away] {
+  visibility: hidden;
+}
+
+.masthead h1 a {
+  pointer-events: auto;
+  text-decoration: none;
 }
 
 .masthead h1 {
@@ -297,7 +560,7 @@ a:hover {
 }
 
 /* Zhi Hang's name in Chinese, beside the English one */
-:is(h1, h2) > [lang='zh-Hans'] {
+:is(h1, h2) [lang='zh-Hans'] {
   margin-left: 0.15em;
   font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   font-size: 0.56em;
@@ -412,6 +675,473 @@ a:hover {
 
 .zoom button:hover {
   color: var(--red);
+}
+
+/* ─── Quests ────────────────────────────────────────────────────────────── */
+/* They're on a note that starts out on the floor (World.ts). Once it's picked up it stays in the corner: held up, or
+   put away with only its top edge showing. */
+.quests {
+  position: fixed;
+  z-index: 3;
+  left: 1.7rem;
+  bottom: 1rem;
+  width: 17.5rem;
+  transform-origin: 0 0;
+  transition:
+    transform 0.45s cubic-bezier(0.3, 0.9, 0.35, 1.08),
+    visibility 0.45s;
+}
+
+.quests[data-open] {
+  transform: rotate(-2deg);
+}
+
+.quests:not([data-open]) {
+  transform: translateY(calc(100% - 2.3rem)) rotate(-3deg) scale(0.86);
+}
+
+.quests:not([data-open]):hover {
+  transform: translateY(calc(100% - 2.8rem)) rotate(-3deg) scale(0.86);
+}
+
+/* It drops out of sight */
+.quests[data-away] {
+  transform: translateY(calc(100% + 2.5rem)) rotate(-3deg);
+}
+
+.quests:not([data-here]) {
+  pointer-events: none;
+}
+
+.held {
+  position: relative;
+  padding: 1.15rem 1.2rem 2.3rem 1.25rem;
+  transform-origin: 0 0;
+}
+
+.held > img {
+  position: absolute;
+  max-width: none;
+}
+
+.quests h2 {
+  position: relative;
+  margin: 0 0 0.45rem;
+  font: 700 1.85rem/1 var(--sign);
+}
+
+.quests button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0.32rem 0.3rem;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.quests h2 button {
+  gap: 0.6rem;
+  height: 2.5rem;
+}
+
+.quests svg {
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.quests .fold {
+  width: 1.15rem;
+  margin-left: auto;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  transition: rotate 0.3s;
+}
+
+.quests [aria-expanded='false'] .fold {
+  rotate: 180deg;
+}
+
+.quests .under {
+  position: absolute;
+  left: 0.2rem;
+  bottom: -0.15rem;
+  width: 5.6rem;
+  height: 0.4rem;
+  stroke: var(--red);
+  stroke-width: 3.2;
+  pointer-events: none;
+}
+
+.quests h2 span {
+  color: var(--soft);
+  font-size: 0.78em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.quests h2 [data-new] {
+  animation: tally 0.4s ease-out;
+}
+
+@keyframes tally {
+  40% {
+    color: var(--red);
+    scale: 1.35;
+  }
+}
+
+.quests ul {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: visibility 0.45s;
+}
+
+.quests:not([data-open]) ul {
+  visibility: hidden;
+}
+
+.quests li button {
+  gap: 0.65rem;
+  font: 500 1.16rem/1.3 var(--text);
+}
+
+.quests li[data-done] button {
+  color: var(--soft);
+}
+
+/* After a tap, a phone would leave it red */
+@media (hover: hover) {
+  .quests button:hover {
+    color: var(--red);
+  }
+}
+
+.quests li svg {
+  width: 1.35rem;
+}
+
+.quests .box {
+  stroke: var(--ink);
+  stroke-width: 1.7;
+}
+
+.quests .tick {
+  stroke: var(--red);
+  stroke-width: 3;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.1;
+  opacity: 0;
+  transition: stroke-dashoffset 0.35s ease-out;
+}
+
+.quests [data-done] .tick {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+/* Put away there's not much of it to hit */
+.quests [aria-expanded='false']::before {
+  content: '';
+  position: absolute;
+  inset: -1rem;
+}
+
+/* Only said out loud */
+.quests .done {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* A phone on its side: it stops short of the name */
+@media (max-height: 520px) {
+  .quests {
+    bottom: 0.6rem;
+    width: 15.5rem;
+  }
+
+  .held {
+    padding: 0.6rem 1rem 1.2rem 1.1rem;
+  }
+
+  .quests h2 {
+    margin-bottom: 0.35rem;
+    font-size: 1.5rem;
+  }
+
+  .quests h2 button {
+    height: 2rem;
+  }
+
+  .quests .under {
+    width: 4.6rem;
+  }
+
+  .quests li button {
+    padding: 0.13rem 0.3rem;
+    font-size: 1.08rem;
+  }
+}
+
+/* ─── Talking to Zhi Hang ───────────────────────────────────────────────── */
+/* What they say is on a sheet of paper, with their portrait beside it. The drawings are in portrait.ts, and --u is one of
+   their units. */
+.talk {
+  --u: min(6.1vw, 11.5dvh, 5.8rem);
+  --face: calc(var(--u) * 1.18);
+  --foot: 1.7rem;
+  position: fixed;
+  z-index: 6;
+  left: calc(50% + var(--u) * 1.3);
+  bottom: var(--foot);
+  display: flex;
+  align-items: center;
+  width: calc(var(--u) * 9);
+  min-height: calc(var(--u) * 2.1);
+  padding: calc(var(--u) * 0.42) calc(var(--u) * 0.75) calc(var(--u) * 0.32) calc(var(--u) * 0.6);
+  translate: -50%;
+  font: 500 clamp(1.15rem, calc(var(--u) * 0.3), 1.7rem) / 1.42 var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Out of sight rather than hidden, so the keyboard can already get to it */
+.talk:not([data-ready]) {
+  opacity: 0;
+}
+
+.talk:focus {
+  outline: none;
+}
+
+.talk img {
+  position: absolute;
+  max-width: none;
+}
+
+.paper {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+}
+
+.talk[data-ready] .paper {
+  animation: unfold 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards;
+}
+
+@keyframes unfold {
+  from {
+    transform: scale(0.5, 0.7) rotate(-4deg);
+    opacity: 0;
+  }
+}
+
+.says {
+  position: relative;
+  display: grid;
+  flex: 1;
+}
+
+.says p {
+  grid-area: 1 / 1;
+  align-self: center;
+  margin: 0;
+  visibility: hidden;
+  text-wrap: pretty;
+}
+
+.says [data-now] {
+  visibility: visible;
+}
+
+.says a {
+  color: var(--red);
+  font-weight: 600;
+  text-decoration-thickness: 2px;
+}
+
+.unsaid {
+  opacity: 0;
+}
+
+/* ── Their portrait, cut off by the edge of the screen ── */
+.portrait {
+  position: absolute;
+  right: calc(100% + var(--u) * 1.95 - var(--face) * 1.5);
+  bottom: calc(var(--foot) * -1);
+  width: calc(var(--face) * 3);
+  pointer-events: none;
+}
+
+.talk[data-ready] .portrait {
+  animation: step-up 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+
+@keyframes step-up {
+  from {
+    transform: translate(-3rem, 40%) rotate(-7deg);
+    opacity: 0;
+  }
+}
+
+.portrait .drawing {
+  position: relative;
+}
+
+.portrait .drawing + .drawing {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.portrait[data-open] .drawing:nth-child(2) {
+  opacity: 1;
+}
+
+.portrait .drawing:nth-child(3) {
+  animation: blink 4.6s 1.2s infinite;
+}
+
+@keyframes blink {
+  0%,
+  95.9% {
+    opacity: 0;
+  }
+  96%,
+  99% {
+    opacity: 1;
+  }
+  99.1% {
+    opacity: 0;
+  }
+}
+
+.name-tag {
+  position: absolute;
+  left: calc(var(--u) * 0.2);
+  top: calc(var(--u) * -0.33);
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 2.2);
+  rotate: -3.5deg;
+  color: var(--white);
+  font: 700 calc(var(--u) * 0.37) / 1 var(--sign);
+  letter-spacing: 0.02em;
+}
+
+.talk[data-ready] .name-tag {
+  animation: flick 0.3s 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
+}
+
+@keyframes flick {
+  from {
+    transform: translateX(-1.5rem) rotate(-12deg);
+    opacity: 0;
+  }
+}
+
+.name-tag > * {
+  position: relative;
+  grid-area: 1 / 1;
+}
+
+.name-tag .drawing {
+  width: 100%;
+}
+
+/* ── The animals look over the top of the paper ── */
+.talk .guest {
+  --p: calc(var(--u) * 0.95);
+  position: absolute;
+  bottom: calc(100% - var(--p) * var(--h) * 0.4);
+  right: calc(var(--p) * var(--right));
+  width: calc(var(--p) * var(--w));
+  transform: translateY(100%);
+  visibility: hidden;
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.45),
+    visibility 0.35s;
+  pointer-events: none;
+}
+
+.talk .guest[data-out] {
+  transform: none;
+  visibility: visible;
+}
+
+.more {
+  position: absolute;
+  right: calc(var(--u) * 0.28);
+  bottom: calc(var(--u) * 0.12);
+  padding: 0.3rem;
+  border: 0;
+  background: none;
+  opacity: 0;
+}
+
+.more[data-ready] {
+  opacity: 1;
+}
+
+.more svg {
+  display: block;
+  width: 1.5rem;
+  fill: var(--red);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  animation: nod 1.2s ease-in-out infinite;
+}
+
+/* On a phone the paper gets the whole width, and they stand behind it */
+@media (max-width: 720px) {
+  .talk {
+    --u: calc((100vw - 1.9rem) / 4.4);
+    --face: min(calc(var(--u) * 0.66), 9dvh);
+    --foot: 1.2rem;
+    left: calc(50% - 0.15rem);
+    width: calc(100vw - 1.9rem);
+    min-height: calc(var(--u) * 1.6);
+    padding: 1.25rem 1.4rem 1rem 1.1rem;
+    font-size: clamp(1.08rem, 4.7vw, 1.4rem);
+  }
+
+  .paper {
+    transform-origin: 30% 0;
+  }
+
+  .portrait {
+    right: auto;
+    left: 0;
+    bottom: calc(100% - var(--face) * 0.62);
+  }
+
+  .name-tag {
+    left: calc(var(--u) * 0.06);
+    top: -1rem;
+    width: calc(var(--u) * 1.5);
+    font-size: calc(var(--u) * 0.26);
+  }
+
+  .talk .guest {
+    --p: calc(var(--u) * 0.52);
+    right: calc(var(--p) * var(--right) * 0.68);
+    bottom: calc(100% - var(--p) * var(--h) * 0.36);
+  }
+
+  .more {
+    right: 0.4rem;
+    bottom: 0;
+  }
+
+  .more svg {
+    width: 1.2rem;
+  }
 }
 
 /* ─── Cards beside the scene ────────────────────────────────────────────── */
@@ -2093,6 +2823,31 @@ a.city:focus-visible span:not(.drawing) {
   .zoom {
     right: 1rem;
     bottom: 1rem;
+  }
+
+  .quests {
+    left: 1.2rem;
+    width: min(18rem, 100vw - 2.6rem);
+  }
+
+  /* Put away, it fits beside the zoom buttons. Held up, it covers them. */
+  .quests:not([data-open]) {
+    transform: translateY(calc(100% - 1.9rem)) rotate(-3deg) scale(0.62);
+  }
+
+  @media (max-width: 350px) {
+    .quests:not([data-open]) {
+      left: 0.3rem;
+      transform: translateY(calc(100% - 1.8rem)) rotate(-3deg) scale(0.56);
+    }
+  }
+
+  #root:has(.quests[data-open]) .zoom {
+    visibility: hidden;
+  }
+
+  .quests li button {
+    padding: 0.42rem 0.3rem;
   }
 
   .hint {

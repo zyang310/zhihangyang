@@ -10,6 +10,15 @@ export const PIANO: P3 = [9.05, 0.12, 0];
 export const CHIP: P3 = [DESK.x + 0.36, DESK.y + 0.5, DESK.z];
 export const PHONE: P3 = [DESK.x + 2.9, DESK.y + 0.95, DESK.z];
 
+/** The note with the quests on it, in the open part of the floor: its middle, its size, and how far it's turned. */
+export const NOTE = { at: [9.55, 6.95] as P2, w: 1.32, d: 1.55, turn: 0.16 };
+/** A place on that note, from 0,0 at the start of its title to 1,1 in the opposite corner. */
+export function onNote(u: number, v: number): P2 {
+  const [a, b] = [(u - 0.5) * NOTE.w, (v - 0.5) * NOTE.d];
+  const [c, s] = [Math.cos(NOTE.turn), Math.sin(NOTE.turn)];
+  return [NOTE.at[0] + a * c - b * s, NOTE.at[1] + a * s + b * c];
+}
+
 /** Something on the walls or the floor. */
 const back = (name: string, opens?: string): Sprite => ({ name, opens, at: [0, 0, 0, 0], back: true });
 /** Something sitting on the furniture before it. */
@@ -41,6 +50,7 @@ export const BEDROOM: Place = {
         back('map', 'map'),
         back('posters'),
         back('rug'),
+        { ...back('note', 'note'), loose: true },
 
         { name: 'bed', at: [BED.x, BED.y, BED.x + BED.w, BED.y + BED.d] },
 
@@ -73,6 +83,12 @@ export const BEDROOM: Place = {
   },
   // Not too close to the bookcase, so nobody sits in front of it
   roam: [2.7, 3.1, 11.3, 8.7],
+  way: {
+    wait: [20.2, 5.2],
+    door: [11.2, 5.2],
+    ground: [{ name: 'stones' }, { name: 'lawn' }],
+    backdrop: [{ name: 'dawn' }, { name: 'dawn-hills', fades: true }, { name: 'dawn-cloud-1' }, { name: 'dawn-cloud-2' }],
+  },
   scenery: [
     { name: 'sun', still: true },
     { name: 'hills-left', still: true, fades: true },

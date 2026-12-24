@@ -1,6 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { PROFILE } from '../data/profile';
-import { ABOUT, PIANO_NOTE, READING } from './content';
+import { PIANO_NOTE, READING } from './content';
 import { LEARNED, LISTENING, SHEETS, langOf, type Song } from './music';
 import { Words } from './Words';
 
@@ -23,24 +22,6 @@ function Card({ label, onClose, panel, children }: CardProps) {
 }
 
 type Props = Omit<CardProps, 'label' | 'children'>;
-
-export function AboutCard(props: Props) {
-  return (
-    <Card label={`About ${PROFILE.name}`} {...props}>
-      <h2>
-        {PROFILE.name} <span lang="zh-Hans">{PROFILE.chineseName}</span>
-      </h2>
-      <Words text={ABOUT} />
-      <p className="links">
-        {PROFILE.links.map((link) => (
-          <a key={link.label} href={link.href}>
-            {link.label}
-          </a>
-        ))}
-      </p>
-    </Card>
-  );
-}
 
 export function BookCard(props: Props) {
   return (

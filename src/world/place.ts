@@ -14,6 +14,8 @@ export interface Sprite {
   onTop?: boolean;
   /** Part of the room rather than on the floor. */
   back?: boolean;
+  /** The visitor can pick it up, and then it's gone. */
+  loose?: boolean;
   /** How many pictures it flips through, and how often. */
   frames?: number;
   every?: number;
@@ -95,4 +97,17 @@ export interface Place {
   scenery: Piece[];
   /** Where the animals wander. */
   roam?: Rect;
+  way: Way;
+}
+
+/** The way in from outside, where a visit starts. */
+export interface Way {
+  /** Where Zhi Hang waits. */
+  wait: P2;
+  /** Where they step into the room. */
+  door: P2;
+  /** What there is to walk on out there. */
+  ground: Piece[];
+  /** What's behind it. It's gone by the time they're in the room. */
+  backdrop: Piece[];
 }
