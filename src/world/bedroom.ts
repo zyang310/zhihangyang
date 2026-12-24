@@ -39,6 +39,7 @@ export const BEDROOM: Place = {
       sprites: [
         back('walls'),
         back('map', 'map'),
+        back('posters'),
         back('rug'),
 
         { name: 'bed', at: [BED.x, BED.y, BED.x + BED.w, BED.y + BED.d] },

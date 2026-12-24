@@ -8,6 +8,7 @@ import { LOOKS, person, type Pose, type View } from './person';
 import * as pets from './pets';
 import * as p from './piano';
 import { shadows, slab } from './place';
+import { posters } from './posters';
 import * as r from './room';
 import { LONG, ROUND, cloudAt, hills, sunAt } from './scenery';
 import * as s from './shelf';
@@ -46,6 +47,7 @@ const FLOOR: Draw = (pen) => {
 const FURNITURE: Record<string, [seed: number, draw: Draw, detail?: number]> = {
   walls: [1, r.walls],
   map: [2, r.worldMap, 2],
+  posters: [21, posters, 3],
   rug: [4, r.rug],
   bed: [5, r.bed],
   bookcase: [6, r.bookshelf, 2],
