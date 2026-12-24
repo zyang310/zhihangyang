@@ -210,7 +210,7 @@ export type Draw = (pen: Pen) => void;
 const PAD = 0.2;
 
 /** Paints something, and says where it goes in picture units. */
-export function paint(draw: Draw, seed = 1, frame = 0, detail = 1) {
+export function paint(draw: Draw, seed = 1, frame = 0, detail = 1, live = false) {
   const size = new Pen(seed, frame);
   draw(size);
   const u = RES * detail;
@@ -220,7 +220,7 @@ export function paint(draw: Draw, seed = 1, frame = 0, detail = 1) {
   const h = Math.ceil((size.y1 + PAD - y) * u);
   const canvas = typeof document === 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
   const ctx = canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
-  const env: Env = { ctx, u, rnd: seeded(seed * 31 + frame * 977 + 5) };
+  const env: Env = { ctx, u, rnd: seeded(seed * 31 + frame * 977 + 5), live };
   draw(new Pen(seed, frame, env, -x, -y));
   finish(env, w, h);
   return { canvas, x, y, w: w / u, h: h / u };

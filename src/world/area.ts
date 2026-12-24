@@ -50,7 +50,7 @@ export interface Job {
 }
 
 export async function paintArea({ area, box, detail }: Job) {
-  const { canvas, x, y, w, h } = paint(drawArea(area, box.w, box.h), 11, 0, detail);
+  const { canvas, x, y, w, h } = paint(drawArea(area, box.w, box.h), 11, 0, detail, true);
   const blob = await toBlob(canvas);
   // Phones have little room for canvases, and are slow to give it back
   canvas.width = canvas.height = 0;

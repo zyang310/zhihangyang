@@ -11,6 +11,8 @@ export interface Env {
   /** Pixels per floor unit. */
   u: number;
   rnd: Rnd;
+  /** Painted in the visitor's browser, rather than ahead of time by `npm run paint`. */
+  live?: boolean;
 }
 
 // Rice paper is also the page colour, so washes can fade away into it.
@@ -89,14 +91,18 @@ function turn(pts: P2[], r: number, closed: boolean): P2[] {
   return out;
 }
 
+/** Dabs to a shape when painting live. As one shape, a coast takes Safari 15 seconds, and then it drops whatever is drawn next. */
+const FEW = 60;
+
 /** One loaded stroke: swells and thins, and never breaks. */
 function softBrush(e: Env, pts: P2[], width: number, color: string, closed: boolean) {
-  const { ctx, u, rnd } = e;
+  const { ctx, u, rnd, live } = e;
   const line = closed ? [...pts, pts[0]] : pts;
   const seed = rnd() * 200;
   let total = 0;
   for (let i = 0; i + 1 < line.length; i++) total += Math.hypot(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]);
   let at = 0;
+  let dabs = 0;
   ctx.fillStyle = color;
   ctx.beginPath();
   for (let i = 0; i + 1 < line.length; i++) {
@@ -112,6 +118,10 @@ function softBrush(e: Env, pts: P2[], width: number, color: string, closed: bool
       const y = ay + ((by - ay) * t) / len;
       ctx.moveTo(x + r, y);
       ctx.arc(x, y, r, 0, 7);
+      if (live && ++dabs % FEW === 0) {
+        ctx.fill();
+        ctx.beginPath();
+      }
     }
     at += len;
   }
