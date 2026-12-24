@@ -11,5 +11,6 @@ export default defineConfig({
     assetsInlineLimit: (file) => (file.includes('/painted/') ? false : undefined),
   },
   plugins: [react(), tailwindcss(), painted()],
-  base: '/zhihangyang/',
+  // Works at zhihangyang.me and at zyang310.github.io/zhihangyang
+  base: './',
 })
