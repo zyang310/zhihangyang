@@ -1657,6 +1657,7 @@ a.kept:is(:hover, :focus-visible) .kept-name {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Each one is a piece of the picture with every key down */
