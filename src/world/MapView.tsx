@@ -195,19 +195,13 @@ export function MapView({ country, city, onGo, onBack }: Props) {
     return { x: world.offsetLeft - view.scrollLeft, y: world.offsetTop, w: parseFloat(width), h: parseFloat(height) };
   };
 
-  // A phone shows part of the world at a time, starting at Asia. The countries get painted in the meantime.
+  // A phone shows part of the world at a time, starting at Asia. Paint details only for a selected country.
   useLayoutEffect(() => {
     const [view, world] = [table.current, sheet.current];
     if (view && world) {
       const { offsetLeft: x, offsetWidth: w } = world;
       view.scrollLeft = Math.min(x + locate(COUNTRY_NOTES[0].at)[0] * w - view.clientWidth / 2, w + x * 2 - view.clientWidth);
     }
-    const soon = setTimeout(() => {
-      const [at, now] = [home(), { w: window.innerWidth, h: window.innerHeight }];
-      if (!at) return;
-      for (const { id } of COUNTRY_NOTES) void paintUp(closeUpsOf(id, at, usualRooms(now))[0]);
-    }, 900);
-    return () => clearTimeout(soon);
   }, []);
 
   useEffect(() => {

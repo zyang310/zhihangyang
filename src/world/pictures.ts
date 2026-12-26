@@ -28,13 +28,6 @@ export const lineUp = (at: Omit<Picture, 'src'>, box: Box) => ({
   height: `${(at.h / box.h) * 100}%`,
 });
 
-const first = (name: string) => (name.startsWith('note') ? 0 : name.startsWith('talk') ? 1 : 2);
-/** Pictures that aren't in the room, for fetching ahead of time. */
-export const ELSEWHERE = Object.keys(places)
-  .filter((name) => /^(note|talk|screen|icon|desk|wall|map|pin|shelf|piano)/.test(name))
-  // The first clicks are often on the note and on Zhi Hang
-  .sort((a, b) => first(a) - first(b));
-
 /** How finely clicks are told apart, in spots per unit. */
 const FINE = 20;
 

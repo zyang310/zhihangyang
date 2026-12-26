@@ -32,8 +32,12 @@ const pick = (...ids: string[]): Item[] =>
   });
 
 // ─── The computer ───────────────────────────────────────────────────────────
+export const PROJECTS = { title: 'Projects', items: pick('mogi', 'cloverpatch', 'systft', 'project-hub', 'bittle') };
+export const projectById = (id: string) => PROJECTS.items.find((item) => item.id === id);
+/** Keep the same window and its position when changing projects. */
+export const windowFor = (id: string) => projectById(id) ? 'projects' : id;
 export const FOLDERS = [
-  { title: 'Projects', items: pick('mogi', 'cloverpatch', 'systft', 'project-hub', 'bittle') },
+  PROJECTS,
   { title: 'Experience', items: pick('sas', 'restaurant', 'copenhagen', 'comp311-uta', 'pearl-hack') },
   { title: 'My story', items: pick('before-college', 'college') },
 ];
@@ -148,20 +152,37 @@ export const PLACES: { id: Zone; title: string }[] = [
   { id: 'piano', title: 'Piano' },
 ];
 
-const MOVED: Record<string, string> = { travel: 'map', hobbies: 'piano/music', 'reading-now': 'shelf/three-body' };
+const MOVED = new Map([
+  ['travel', 'map'],
+  ['hobbies', 'piano/music'],
+  ['reading-now', 'shelf/three-body'],
+]);
 /** The address of a book from src/data/books.ts, or of a place in the room. */
-export const pathTo = (id: string) => MOVED[id] ?? (items.has(id) ? `desk/${id}` : id);
+export const pathTo = (id: string) => MOVED.get(id) ?? (items.has(id) ? `desk/${id}` : id);
 
 /** Reads an address like #desk/bittle or #map/japan/kyoto. Links to the older site's #bittle still work. */
 export function whereIs(hash: string): Where | null {
-  const [zone, sub, city] = pathTo(decodeURIComponent(hash.replace(/^#/, ''))).split('/');
-  if (zone === 'desk') return { zone, sub: sub === 'home' || items.has(sub) ? sub : undefined };
-  if (zone === 'map') return { zone, sub: COUNTRY_NOTES.find((c) => c.id === sub)?.id, city: cityOf(sub, city) && city };
+  let path: string;
+  try {
+    path = decodeURIComponent(hash.replace(/^#/, ''));
+  } catch {
+    return null;
+  }
+  // Older links included the shelf name, e.g. #projects/mogi.
+  const [shelf, id, extra] = path.split('/');
+  if (id && extra === undefined && books.get(id)?.shelf === shelf) path = id;
+  const [zone, sub, city] = pathTo(path).split('/');
+  if (zone === 'desk') return { zone, sub: sub === 'home' || sub === 'projects' || items.has(sub) ? sub : undefined };
+  if (zone === 'map') {
+    const country = COUNTRY_NOTES.find((c) => c.id === sub)?.id;
+    return { zone, sub: country, city: country && cityOf(country, city) && city };
+  }
   if (zone === 'shelf') return { zone, sub: sub === 'three-body' ? sub : undefined };
   if (zone === 'piano') return { zone, sub: sub === 'music' ? sub : undefined };
   return zone === 'about' ? { zone } : null;
 }
 
 export const titleOf = ({ zone, sub, city }: Where) =>
+  (zone === 'desk' && sub === 'projects' && PROJECTS.title) ||
   cityOf(sub, city)?.name ||
   (sub && (items.get(sub)?.title ?? COUNTRY_NOTES.find((c) => c.id === sub)?.name ?? (zone === 'shelf' ? READING.title : zone === 'piano' ? 'Music' : undefined))) || PLACES.find((p) => p.id === zone)?.title;

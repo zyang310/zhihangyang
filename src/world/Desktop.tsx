@@ -2,19 +2,71 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { PROFILE } from '../data/profile';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { DESK_BOX, ON_THE_DESK, ON_THE_WALL, WALL_BOX, type Thing } from './closeup';
-import { FOLDERS, HELLO, itemById, type Item } from './content';
+import { FOLDERS, HELLO, PROJECTS, itemById, projectById, windowFor, type Item } from './content';
 import { Drawing } from './Drawing';
 import { Frame, type Win } from './Frame';
 import { useOutside } from './outside';
 import { PhotoGrid } from './PhotoGrid';
-import { StepBack } from './StepBack';
 import { Timeline } from './Timeline';
 import { Words } from './Words';
+import './projects.css';
 
-// Zhi Hang's computer, on their desk: a desktop with the projects down one side, experience down the other, and a
-// window for each. The window in front is the one in the address, so links and the back button work.
+// The address names the front page. All projects share one window, even when another window covers it.
 
 const Icon = ({ id }: { id: string }) => <Drawing name={`icon-${id}`} className="icon" />;
+
+function ProjectBrowser({ page }: { page: string }) {
+  const project = projectById(page) ?? PROJECTS.items[0];
+  const detail = useRef<HTMLElement>(null);
+  const list = useRef<HTMLElement>(null);
+  const overview = page === 'projects';
+
+  useEffect(() => {
+    // In the one-column layout the link that was just activated is hidden.
+    const pane = overview ? list.current : detail.current;
+    if (pane && !pane.closest('.window')?.contains(document.activeElement)) pane.focus({ preventScroll: true });
+  }, [page, overview]);
+
+  const summary = project.facts.find(({ label }) => label === 'What')?.value;
+  const facts = project.facts.filter(({ label }) => label !== 'What');
+  return (
+    <div className="project-browser" data-overview={overview || undefined}>
+      <nav ref={list} aria-label="Browse projects" tabIndex={-1}>
+        {PROJECTS.items.map((item) => (
+          <a key={item.id} href={`#desk/${item.id}`} aria-current={project === item ? 'page' : undefined}>
+            <Icon id={item.id} />
+            <span>{item.title}<small>{item.dates}</small></span>
+          </a>
+        ))}
+      </nav>
+      <article ref={detail} key={project.id} tabIndex={-1} aria-label={project.title}>
+        <a className="all-projects" href="#desk/projects">← All projects</a>
+        <div className="project-title">
+          <Icon id={project.id} />
+          <div>
+            <h3>{project.title}</h3>
+            <span>{project.dates}</span>
+          </div>
+        </div>
+        {summary && <p className="project-summary">{summary}</p>}
+        {facts.map(({ label, value }) => (
+          <p className="project-fact" key={label}>{label !== 'Stack' && <b>{label} </b>}{value}</p>
+        ))}
+        {project.links.length > 0 && (
+          <div className="project-actions">
+            {project.links.map(({ href, label }) => (
+              <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+                {label} <span aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </div>
+        )}
+        <Words text={project.body} />
+        {project.photos.length > 0 && <PhotoGrid photos={project.photos} />}
+      </article>
+    </div>
+  );
+}
 
 // ─── What's in the windows ──────────────────────────────────────────────────
 function ItemPage({ item }: { item: Item }) {
@@ -51,6 +103,22 @@ function ItemPage({ item }: { item: Item }) {
   );
 }
 
+function ItemList({ items }: { items: Item[] }) {
+  return (
+    <ul>
+      {items.map((item) => (
+        <li key={item.id}>
+          <a href={`#desk/${item.id}`}>
+            <Icon id={item.id} />
+            <b>{item.title}</b>
+            <span>{item.dates}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function HomePage() {
   return (
     <article className="page home">
@@ -71,17 +139,7 @@ function HomePage() {
       {FOLDERS.map((folder) => (
         <section key={folder.title}>
           <h4>{folder.title}</h4>
-          <ul>
-            {folder.items.map((item) => (
-              <li key={item.id}>
-                <a href={`#desk/${item.id}`}>
-                  <Icon id={item.id} />
-                  <b>{item.title}</b>
-                  <span>{item.dates}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <ItemList items={folder.items} />
         </section>
       ))}
     </article>
@@ -90,7 +148,11 @@ function HomePage() {
 
 // ─── The menu bar ───────────────────────────────────────────────────────────
 const MENUS = [
-  ...FOLDERS.map(({ title, items }) => ({ title, links: items.map((item) => ({ label: item.title, href: `#desk/${item.id}` })) })),
+  ...FOLDERS.map((folder) => {
+    const links = folder.items.map((item) => ({ label: item.title, href: `#desk/${item.id}` }));
+    if (folder === PROJECTS) links.unshift({ label: 'All projects', href: '#desk/projects' });
+    return { title: folder.title, links };
+  }),
   { title: 'Contact', links: PROFILE.links },
 ];
 
@@ -130,7 +192,9 @@ function Bar({ down, setDown, onLeave }: { down: string | null; setDown(title: s
         ))}
       </nav>
       <Clock />
-      <StepBack to="Back to the room" onClick={onLeave} />
+      <button type="button" className="leave-desk" onClick={onLeave}>
+        <span aria-hidden="true">← </span>Room
+      </button>
     </header>
   );
 }
@@ -153,7 +217,7 @@ function Things({ things }: { things: Thing[] }) {
 
 // ─── All of it ──────────────────────────────────────────────────────────────
 interface Props {
-  /** The window in front: 'home' or an item. */
+  /** The window in front: home, the projects list, or an item. */
   front?: string;
   onGo(path: string | null, quietly?: boolean): void;
   /** Gets up from the desk, after a click on it. */
@@ -163,14 +227,15 @@ interface Props {
 export function Desktop({ front, onGo, onBack }: Props) {
   const self = useRef<HTMLElement>(null);
   const area = useRef<HTMLDivElement>(null);
-  const [wins, setWins] = useState<Record<string, Win>>({});
+  const [wins, setWins] = useState<Record<string, Win & { page: string }>>({});
+  const active = front && windowFor(front);
   const [down, setDown] = useState<string | null>(null);
   const fresh = useRef(true);
   const wide = useMediaQuery('(min-width: 901px)');
 
   // Whatever the address names is open and in front. Sitting down with nothing named opens Home.
   useEffect(() => {
-    if (!front) {
+    if (!front || !active) {
       if (fresh.current) onGo('desk/home', true);
       else self.current?.focus({ preventScroll: true });
       return;
@@ -179,16 +244,18 @@ export function Desktop({ front, onGo, onBack }: Props) {
     setDown(null);
     setWins((now) => {
       const z = 1 + Math.max(0, ...Object.values(now).map((win) => win.z));
-      if (now[front]) return { ...now, [front]: { ...now[front], z } };
+      if (now[active]) return { ...now, [active]: { ...now[active], page: front, z } };
       const { clientWidth: W = 1200, clientHeight: H = 800 } = area.current ?? {};
       const n = Object.keys(now).length;
-      // Home leaves the icons showing on either side
-      const w = Math.min(W - 32, front === 'home' ? Math.min(780, Math.max(520, W - 290)) : 560);
-      const x = front === 'home' ? (W - w) / 2 : Math.max(16, Math.min(W - w - 16, (W - w) / 2 + (((n * 74) % 260) - 110)));
-      const y = front === 'home' ? Math.min(28, H * 0.04) : 20 + ((n * 38) % 150);
-      return { ...now, [front]: { x, y, w, z } };
+      // The two index windows leave the icons showing on either side.
+      const index = active === 'home' || active === 'projects';
+      const w = Math.min(W - 32, index ? Math.min(780, Math.max(active === 'projects' ? 650 : 520, W - 290)) : 560);
+      const x = index ? (W - w) / 2 : Math.max(16, Math.min(W - w - 16, (W - w) / 2 + (((n * 74) % 260) - 110)));
+      const y = index ? Math.min(28, H * 0.04) : 20 + ((n * 38) % 150);
+      const h = active === 'projects' ? Math.min(530, Math.max(320, H - y - 32)) : undefined;
+      return { ...now, [active]: { x, y, w, h, z, page: front } };
     });
-  }, [front, onGo]);
+  }, [active, front, onGo]);
 
   const close = useCallback(
     (id: string) => {
@@ -196,7 +263,7 @@ export function Desktop({ front, onGo, onBack }: Props) {
       delete rest[id];
       setWins(rest);
       const next = Object.keys(rest).sort((a, b) => rest[b].z - rest[a].z)[0];
-      onGo(next ? `desk/${next}` : 'desk', true);
+      onGo(next ? `desk/${rest[next].page}` : 'desk', true);
     },
     [wins, onGo],
   );
@@ -205,12 +272,12 @@ export function Desktop({ front, onGo, onBack }: Props) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (down) setDown(null);
-      else if (front) close(front);
+      else if (active) close(active);
       else onGo(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [down, front, close, onGo]);
+  }, [down, active, close, onGo]);
 
   return (
     <section {...useOutside('.screen, .case', onBack)} ref={self} className="desk" tabIndex={-1} aria-label="Zhi Hang’s computer">
@@ -244,14 +311,17 @@ export function Desktop({ front, onGo, onBack }: Props) {
             return (
               <Frame
                 key={id}
-                title={item?.title ?? 'Home'}
+                title={id === 'projects' ? PROJECTS.title : item?.title ?? 'Home'}
                 win={win}
-                front={id === front}
-                onFront={() => onGo(`desk/${id}`, true)}
+                className={id === 'projects' ? 'project-window' : ''}
+                front={id === active}
+                onFront={() => onGo(`desk/${win.page}`, true)}
                 onClose={() => close(id)}
                 onChange={(change) => setWins((now) => ({ ...now, [id]: { ...now[id], ...change } }))}
               >
-                {item ? <ItemPage item={item} /> : <HomePage />}
+                {id === 'projects' ? (
+                  <ProjectBrowser page={win.page} />
+                ) : item ? <ItemPage item={item} /> : <HomePage />}
               </Frame>
             );
           })}

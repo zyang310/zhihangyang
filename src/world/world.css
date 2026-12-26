@@ -1,3 +1,5 @@
+@import './fonts.css';
+
 :root {
   --page: #f7f0e0;
   --ink: #22302b;
@@ -445,6 +447,11 @@ a:hover {
   font-weight: 500;
 }
 
+.welcome nav a:first-child {
+  color: var(--red);
+  font-weight: 600;
+}
+
 .come-in {
   position: fixed;
   left: 55vw;
@@ -505,6 +512,7 @@ a:hover {
 
   .welcome nav {
     margin-top: 0.6rem;
+    column-gap: clamp(0.55em, 10vw - 1.6rem, 0.75em);
   }
 
   .come-in {
@@ -520,6 +528,20 @@ a:hover {
 
   .come-in svg {
     height: 2rem;
+  }
+}
+
+@media (max-width: 720px) and (max-height: 640px) {
+  .welcome {
+    padding-top: 1rem;
+  }
+
+  .welcome h1 {
+    font-size: 2.6rem;
+  }
+
+  .welcome .lead {
+    margin-top: 0.5rem;
   }
 }
 
@@ -579,10 +601,54 @@ a:hover {
 
 .masthead nav {
   display: flex;
-  gap: 0.9rem;
+  flex-wrap: wrap;
+  gap: 0.2rem min(3vw, 0.9rem);
   pointer-events: auto;
-  width: max-content;
+  width: fit-content;
   font-weight: 500;
+}
+
+.view-status {
+  position: fixed;
+  z-index: 10;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(24rem, 92vw);
+  padding: 1.4rem;
+  text-align: center;
+  border: 2px solid var(--ink);
+  border-radius: 0.7rem;
+  background: var(--white);
+  box-shadow: 0 1rem 2rem -1rem rgb(20 50 40 / 0.4);
+}
+
+.view-status p {
+  margin: 0 0 0.75rem;
+  font: 600 1.5rem/1.2 var(--sign);
+}
+
+.view-status[role='status'] {
+  animation: appear 0.15s 0.35s backwards;
+}
+
+.view-status button,
+.leave-desk {
+  border: 0;
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.7rem;
+  background: #dbe8da;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.view-status button + button {
+  margin-left: 0.4rem;
+}
+
+.view-status button:hover,
+.leave-desk:hover {
+  background: #b9d6c6;
 }
 
 /* A way out for the keyboard. Everyone else clicks around the thing they're looking at. */
@@ -2279,6 +2345,20 @@ a.city:focus-visible span:not(.drawing) {
   white-space: nowrap;
 }
 
+@media (max-width: 1024px) {
+  .bar time {
+    display: none;
+  }
+
+  .bar {
+    gap: 0.4rem;
+  }
+
+  .bar nav button {
+    padding-inline: 0.45rem;
+  }
+}
+
 .area {
   position: relative;
   flex: 1;
@@ -2745,7 +2825,7 @@ a.city:focus-visible span:not(.drawing) {
 
 .home ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
   gap: 0.2rem 0.8rem;
   margin: 0 -0.6rem;
   padding: 0;
@@ -2959,6 +3039,10 @@ a.city:focus-visible span:not(.drawing) {
   }
 
   /* One window at a time */
+  .desk .window:not(.front) {
+    display: none;
+  }
+
   .window,
   .window.full {
     inset: 3.75rem 0.4rem 0.4rem;

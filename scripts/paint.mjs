@@ -23,7 +23,7 @@ const browser = [
 if (!browser) throw new Error('No Chrome or Edge found. Set BROWSER_PATH to one.');
 
 // A bare page on the site's own address, with its lettering
-const fonts = readFileSync(join(root, 'index.html'), 'utf8').match(/<link href="https:\/\/fonts[^>]*>/)[0];
+const fonts = '<link rel="stylesheet" href="/src/world/fonts.css">';
 const page = { name: 'paint-page', configureServer: (server) => void server.middlewares.use('/paint', (_, res) => res.setHeader('content-type', 'text/html').end(`<!DOCTYPE html>${fonts}`)) };
 const server = await createServer({ root, logLevel: 'error', plugins: [page], server: { port: 5199, hmr: false, watch: null } });
 await server.listen();

@@ -1,10 +1,9 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PROFILE } from '../data/profile';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { BookCard, PianoCard } from './Cards';
 import { COVERS, PLACES, titleOf, whereIs, type Zone } from './content';
 import { Links } from './Links';
-import { ELSEWHERE, pictureOf } from './pictures';
 import { Quests } from './Quests';
 import { Talk } from './Talk';
 import { THANKS, doneBefore, hasNote, keepDone, keepNote, type QuestId } from './todo';
@@ -12,32 +11,29 @@ import { useWayIn } from './useWayIn';
 import { Welcome } from './Welcome';
 import { World, type Lying } from './World';
 
-// The room comes first. What's behind the clicks is fetched while the visitor looks around it.
-const fetchers = {
-  Desktop: () => import('./Desktop').then((m) => m.Desktop),
-  MapView: () => import('./MapView').then((m) => m.MapView),
-  ShelfView: () => import('./ShelfView').then((m) => m.ShelfView),
-  PianoView: () => import('./PianoView').then((m) => m.PianoView),
-};
-/** If it's gone, the site has been updated since this page was opened. */
-const later = <P,>(get: () => Promise<ComponentType<P>>) =>
-  lazy(() =>
-    get()
-      .catch(() => (window.location.reload(), new Promise<never>(() => {})))
-      .then((view) => ({ default: view })),
-  );
-const Desktop = later(fetchers.Desktop);
-const MapView = later(fetchers.MapView);
-const ShelfView = later(fetchers.ShelfView);
-const PianoView = later(fetchers.PianoView);
+const Desktop = lazy(() => import('./Desktop').then(({ Desktop }) => ({ default: Desktop })));
+const MapView = lazy(() => import('./MapView').then(({ MapView }) => ({ default: MapView })));
+const ShelfView = lazy(() => import('./ShelfView').then(({ ShelfView }) => ({ default: ShelfView })));
+const PianoView = lazy(() => import('./PianoView').then(({ PianoView }) => ({ default: PianoView })));
 
-/** Gets the other views and their pictures, one after another so they're never in the way. */
-async function fetchTheRest(stopped: () => boolean) {
-  for (const get of Object.values(fetchers)) await get().catch(() => {});
-  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
-  for (const name of ELSEWHERE) {
-    if (stopped()) return;
-    await fetch(pictureOf(name).src, { priority: 'low' } as RequestInit).then((r) => r.blob()).catch(() => {});
+// React caches a failed lazy import. A fresh page can fetch a new deployment's chunks,
+// but only reload on request so a persistent network error can't cause a reload loop.
+class ViewBoundary extends Component<{ children: ReactNode; onLeave(): void }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section className="view-status" role="alert">
+        <p>Couldn’t open this part of the room.</p>
+        <button type="button" autoFocus onClick={() => window.location.reload()}>Try again</button>
+        <button type="button" onClick={this.props.onLeave}>Back to the room</button>
+      </section>
+    );
   }
 }
 
@@ -146,10 +142,8 @@ export function App() {
       still,
     });
     world.current = scene;
-    let left = false;
-    void scene.load().then(() => void (left || fetchTheRest(() => left)));
+    void scene.load();
     return () => {
-      left = true;
       scene.destroy();
       world.current = null;
     };
@@ -252,15 +246,24 @@ export function App() {
         />
       )}
 
-      <Suspense>
-        {zone === 'shelf' && <ShelfView open={!!sub} onBack={stepOut} />}
-        {zone === 'piano' && <PianoView open={!!sub} onPlay={() => did('piano')} onBack={stepOut} />}
-        {zone === 'map' && <MapView country={sub} city={city} onGo={go} onBack={stepOut} />}
-        {zone === 'desk' && <Desktop front={sub} onGo={go} onBack={stepOut} />}
-      </Suspense>
-      {zone === 'about' && <Talk box={card} next={next} still={still} narrow={narrow} onPoint={point} onClose={() => go(null)} />}
-      {zone === 'shelf' && sub && <BookCard panel={card} onClose={back} />}
-      {zone === 'piano' && sub && <PianoCard panel={card} onClose={back} />}
+      <ViewBoundary key={`view-${zone}`} onLeave={() => go(null)}>
+        <Suspense
+          fallback={
+            <div className="view-status" role="status">
+              <p>Opening {PLACES.find((place) => place.id === zone)?.title}…</p>
+              <button type="button" onClick={() => go(null)}>Back to the room</button>
+            </div>
+          }
+        >
+          {zone === 'shelf' && <ShelfView open={!!sub} onBack={stepOut} />}
+          {zone === 'piano' && <PianoView open={!!sub} onPlay={() => did('piano')} onBack={stepOut} />}
+          {zone === 'map' && <MapView country={sub} city={city} onGo={go} onBack={stepOut} />}
+          {zone === 'desk' && <Desktop front={sub} onGo={go} onBack={stepOut} />}
+        </Suspense>
+        {zone === 'about' && <Talk box={card} next={next} still={still} narrow={narrow} onPoint={point} onClose={() => go(null)} />}
+        {zone === 'shelf' && sub && <BookCard panel={card} onClose={back} />}
+        {zone === 'piano' && sub && <PianoCard panel={card} onClose={back} />}
+      </ViewBoundary>
       {zone && !knows && !city && !((zone === 'shelf' || zone === 'piano') && sub) && HINTS[zone] && (
         <p key={zone === 'map' ? sub : zone} className="hint" aria-hidden="true">
           {HINTS[zone]}

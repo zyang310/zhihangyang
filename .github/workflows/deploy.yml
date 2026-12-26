@@ -7,8 +7,7 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  pages: read
 
 concurrency:
   group: pages
@@ -30,6 +29,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test navigation
+        run: npm test
+
       - name: Build
         run: npm run build
 
@@ -42,6 +44,9 @@ jobs:
           path: dist
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -160,6 +160,9 @@ export class World {
   /** What's behind the yard, and what's around the room. One fades into the other on the way in. */
   private yard: HTMLDivElement[] = [];
   private around: HTMLDivElement[] = [];
+  /** Start downloading the room on the first step, before the furniture comes into view. */
+  private startWalk = () => {};
+  private walkingIn = new Promise<void>((done) => (this.startWalk = done));
   /** Lets the furniture in. It waits until the room can be seen. */
   private letIn = () => {};
   private near = new Promise<void>((done) => (this.letIn = done));
@@ -230,6 +233,7 @@ export class World {
     else this.letIn();
     this.sort();
     this.bindPointer();
+    document.addEventListener('visibilitychange', this.syncAnimations, { signal: this.off.signal });
     this.watcher = new ResizeObserver(() => this.resize());
     this.watcher.observe(host);
     this.resize(true);
@@ -332,11 +336,23 @@ export class World {
   }
 
   private landActor(actor: Actor) {
-    const { sprite, pet } = actor;
     this.flipTo(actor, 0);
-    this.land(pet?.body ?? actor.el, actor.pictures);
+    this.land(actor.pet?.body ?? actor.el, actor.pictures);
+    this.animate(actor);
+  }
+
+  private syncAnimations = () => this.actors.forEach((actor) => this.animate(actor));
+
+  private animate(actor: Actor) {
+    const { sprite, pet, timer } = actor;
     const n = this.options.still ? 1 : (sprite.frames ?? 1);
-    if (n === 1) return;
+    if (n === 1 || !(pet?.body ?? actor.el).classList.contains('land')) return;
+    if (document.hidden || (this.zone && COVERS.includes(this.zone))) {
+      clearInterval(timer);
+      actor.timer = undefined;
+      return;
+    }
+    if (timer !== undefined) return;
     let i = 0;
     actor.timer = window.setInterval(() => {
       i = (i + 1) % n;
@@ -363,6 +379,8 @@ export class World {
       await Promise.all([yard, this.figure('front', 0).load()]);
       if (this.gone) return;
       this.appear();
+      await this.walkingIn;
+      if (this.gone) return;
     }
     const floor = new Shown(`room-${tile.floor}`);
     floor.img.fetchPriority = 'high';
@@ -382,17 +400,19 @@ export class World {
     await laid;
     if (this.gone) return;
     this.land(this.floor, [floor]);
-    if (!outside) this.appear();
-    const settled = Promise.all(landed).then(() => this.gone || this.stage.classList.add('ready'));
-    // The furniture may be waiting to be let in, but it's all here
-    await (outside ? Promise.all(this.actors.flatMap((actor) => actor.pictures.map((p) => p.load()))) : settled);
-    if (this.gone) return;
-    if (!outside) this.poses();
-    await this.loadScenery();
+    if (!outside) {
+      this.appear();
+      this.poses();
+    }
+    const scenery = this.loadScenery();
+    await Promise.all(landed);
+    if (!this.gone) this.stage.classList.add('ready');
+    await scenery;
   }
 
   /** Everything Zhi Hang needs for walking. */
   private poses() {
+    if (this.options.still) return;
     for (const view of ['front', 'back'] as View[]) for (const pose of [0, 1, 2] as Pose[]) void this.figure(view, pose).load();
   }
 
@@ -551,6 +571,7 @@ export class World {
   /** The page was scrolled this far: 0 is out in the yard, 1 is in the room. */
   approach(to: number) {
     if (!this.out) return;
+    if (to > 0) this.startWalk();
     this.out.to = clamp(to);
     this.wake();
   }
@@ -559,6 +580,7 @@ export class World {
   comeIn(now = false) {
     const { out } = this;
     if (!out) return;
+    this.startWalk();
     out.to = 1;
     if (now) {
       out.at = 1;
@@ -773,6 +795,7 @@ export class World {
   focus(zone: string | null, inset = { right: 0, bottom: 0, top: 0 }) {
     this.inset = inset;
     this.zone = zone;
+    this.syncAnimations();
     this.light(null);
     if (zone === null) {
       if (this.before) this.goal = this.before;
